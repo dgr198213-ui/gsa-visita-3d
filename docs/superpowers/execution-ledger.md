@@ -25,3 +25,11 @@ Base branch: `main`
 - GitHub Actions workflow `.github/workflows/ci.yml` added to run `npm install`, `npm test`, `npm run lint`, and `npm run build` on feature-branch pushes and pull requests.
 - Queried GitHub workflow runs and commit statuses for the feature head; no runs/statuses were returned at the time of this ledger update. Therefore no passing build/test claim is made.
 - No local `npm`/browser runtime is connected to this session; all code changes were written through the GitHub repository API.
+
+## Follow-up verification
+- GitHub Actions run #14 checked out PR merge commit `8586858a21870547c3e971f35cb576c3f985ff20`.
+- `npm install`: passed; npm reported 3 dependency advisories (1 moderate, 2 critical) in the full dependency tree.
+- `npm test`: passed, 1 test file / 3 tests.
+- `npm run lint`: failed on TS6133 (unused `system` callback parameter in `WarehouseScene.tsx`). Corrected to an unused placeholder parameter on the feature branch in commit `2b5425af56d2c44ebd58a54f344c96a5f74c41a1`.
+- `npm run build`: skipped because lint failed. A fresh workflow result for the corrected head has not yet been returned.
+- Remaining gate: confirm CI on the latest PR head; inspect/fix dependency advisories; run browser/manual review on desktop and mobile before merge.
