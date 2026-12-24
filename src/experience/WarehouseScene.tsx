@@ -248,7 +248,8 @@ function mezzanine(g:THREE.Group) {
   box(g,M.orange,tx,deckY+L.guardrailHeight,T.minZ+.08,tw,.07,.07);
   box(g,M.orange,tx,deckY+.5,T.minZ+.08,tw,.055,.055);
   box(g,M.yellow,tx,deckY+L.toeBoardHeight/2,T.maxZ,tw,.07,L.toeBoardHeight);
-  // Hoja de puerta en el lado de acceso, con dos travesaños visibles.
+  // Hoja de puerta en el lado de acceso, con jambas y dos travesaños visibles.
+  [T.minX+.03,T.maxX-.03].forEach(x=>box(g,M.blue,x,deckY+.5,T.maxZ-.04,.06,1,.06));
   box(g,M.orange,tx,deckY+.5,T.maxZ-.04,.055,1,.055);
   box(g,M.orange,tx,deckY+L.guardrailHeight,T.maxZ-.04,tw,.07,.07);
   box(g,M.orange,tx,deckY+.5,T.maxZ-.04,tw,.055,.055);
