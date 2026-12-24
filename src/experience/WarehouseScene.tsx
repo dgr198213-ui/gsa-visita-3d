@@ -193,7 +193,7 @@ function mezzanine(g:THREE.Group) {
     const length=z2-z1, mid=(z1+z2)/2;
     box(g,M.orange,x,deckY+L.guardrailHeight,mid,.07,.07,length);
     box(g,M.orange,x,deckY+.5,mid,.055,.055,length);
-    box(g,M.yellow,x,deckY+L.toeBoardHeight/2,mid,L.toeBoardHeight,.07,length);
+    box(g,M.yellow,x,deckY+L.toeBoardHeight/2,mid,.07,L.toeBoardHeight,length);
     for(let z=z1;z<=z2+.01;z+=1.2) box(g,M.blue,x,deckY+.5,z,.055,1,.055);
   };
   sideRail(-3.2,-1.8,1.8);
@@ -240,9 +240,10 @@ function mezzanine(g:THREE.Group) {
   // Protección en tres lados; la puerta basculante/corredera queda representada cerrada.
   [-.72,.72].forEach(dx=>{
     const x=tx+dx;
-    box(g,M.blue,x,deckY+.5,T.minZ+.08,.06,1,.06);
-    box(g,M.orange,x,deckY+L.guardrailHeight,T.minZ+.08,.07,.07);
-    box(g,M.orange,x,deckY+.5,T.minZ+.08,.055,.055);
+    [T.minZ+.08,T.maxZ-.08].forEach(z=>box(g,M.blue,x,deckY+.5,z,.06,1,.06));
+    box(g,M.orange,x,deckY+L.guardrailHeight,tz,.07,.07,td);
+    box(g,M.orange,x,deckY+.5,tz,.055,.055,td);
+    box(g,M.yellow,x,deckY+L.toeBoardHeight/2,tz,.07,L.toeBoardHeight,td);
   });
   box(g,M.orange,tx,deckY+L.guardrailHeight,T.minZ+.08,tw,.07,.07);
   box(g,M.orange,tx,deckY+.5,T.minZ+.08,tw,.055,.055);
