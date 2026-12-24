@@ -15,6 +15,8 @@ describe("mezzanine illustration layout", () => {
   it("keeps a complete, evenly stepped stair flight with a readable slope", () => {
     expect(mezzanineStairRise).toBeCloseTo(3.84, 5);
     expect(mezzanineStairRun).toBeCloseTo(4.96, 5);
+    expect(mezzanineLayout.stair.startY + mezzanineStairRise).toBeCloseTo(mezzanineLayout.deckY, 5);
+    expect(mezzanineLayout.stair.startZ - mezzanineStairRun).toBeCloseTo(mezzanineLayout.stair.topZ, 5);
     expect(mezzanineStairPitchDegrees).toBeGreaterThan(30);
     expect(mezzanineStairPitchDegrees).toBeLessThan(45);
   });
