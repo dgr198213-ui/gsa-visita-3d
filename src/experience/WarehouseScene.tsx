@@ -36,43 +36,168 @@ function load(p: THREE.Object3D, x:number,y:number,z:number, variant=0, w=1.15,d
   const mat=variant%2?M.box2:M.box;
   [-.24,.24].forEach(dx=>{box(p,mat,x+dx*w,y+.48,z,w*.43,.62,d*.82);box(p,mat,x+dx*w,y+.84,z,w*.43,.62,d*.82);});
 }
+
+function upright(p:THREE.Object3D,x:number,z:number,height=6.2) {
+  box(p,M.blue,x,height/2,z,.095,height,.075);
+  for(let y=.22;y<height-.15;y+=.1) box(p,M.dark,x,y,z+.039,.035,.025,.008);
+  box(p,M.zinc,x,.055,z,.34,.11,.28);
+  [-.09,.09].forEach(dx=>box(p,M.dark,x+dx,.025,z,.035,.05,.035));
+}
+function beam(p:THREE.Object3D,x:number,y:number,z:number,length:number) {
+  box(p,M.orange,x,y,z,length,.105,.075);
+  [-length/2+.055,length/2-.055].forEach(dx=>{
+    box(p,M.orange,x+dx,y-.02,z,.11,.2,.08);
+    for(let n=0;n<3;n++) box(p,M.dark,x+dx,y-.07+n*.045,z+.044,.018,.018,.009);
+  });
+}
+function palletLoad(p:THREE.Object3D,x:number,y:number,z:number,variant=0) {
+  const wood=variant%2?M.box2:M.wood;
+  [-.42,0,.42].forEach(dx=>box(p,wood,x+dx,y+.055,z, .34,.11,.96));
+  [-.42,0,.42].forEach(dx=>box(p,M.wood,x+dx,y+.015,z,.12,.03,.96));
+  const cargo=variant%3===0?M.box:variant%3===1?M.box2:M.green;
+  box(p,cargo,x,y+.55,z,.98,1.0,.78);
+  box(p,M.zinc,x,y+.55,z,.99,.035,.79);
+}
+function diagonalBay(p:THREE.Object3D,x:number,z1:number,z2:number,y1:number,y2:number) {
+  strut(p,new THREE.Vector3(x,y1,z1),new THREE.Vector3(x,y2,z2),M.zinc,.035);
+}
+
 function conventional(g:THREE.Group) {
-  const xs=[-3.1,-1.05,1.05,3.1];
-  xs.forEach(x=>{[-.85,.85].forEach(z=>box(g,M.blue,x,2.7,z,.14,5.4,.14));strut(g,new THREE.Vector3(x,.3,-.85),new THREE.Vector3(x,5,.85),M.zinc);strut(g,new THREE.Vector3(x,.3,.85),new THREE.Vector3(x,5,-.85),M.zinc);});
-  [1.5,3.2,4.8].forEach(y=>{for(let i=0;i<3;i++){const x=(xs[i]+xs[i+1])/2;[-.85,.85].forEach(z=>box(g,M.orange,x,y,z,2.1,.12,.12));load(g,x,y+.12,0,i);}});
+  // Tres módulos de paletización: bastidores triangulados, largueros y unidades de carga.
+  const bays=[-2.65,0,2.65], frames=[-4,-1.33,1.33,4];
+  frames.forEach((z,i)=>{
+    upright(g,-3.15,z,6.1); upright(g,3.15,z,6.1);
+    diagonalBay(g,-3.15,z-.0,z+.88,.25,2.9); diagonalBay(g,-3.15,z+.88,z,2.9,5.75);
+    diagonalBay(g,3.15,z-.0,z+.88,.25,2.9); diagonalBay(g,3.15,z+.88,z,2.9,5.75);
+    box(g,M.zinc,0,5.95,z,6.3,.07,.07);
+  });
+  [1.55,3.35,5.15].forEach((y,level)=>{
+    bays.forEach((z,i)=>{
+      beam(g,0,y,z,6.15);
+      [-2.25,2.25].forEach(x=>palletLoad(g,x,y+.12,z,i+level));
+    });
+  });
+  // Protectores de puntal y placas de identificación ilustrativas.
+  [-3.15,3.15].forEach(x=>[-4,-1.33,1.33,4].forEach(z=>{
+    box(g,M.yellow,x,.32,z,.22,.62,.22);
+    box(g,M.dark,x,.68,z,.26,.06,.26);
+  }));
 }
 function compact(g:THREE.Group) {
-  [-3.1,-1,1,3.1].forEach(x=>[-2.2,2.2].forEach(z=>box(g,M.blue,x,2.7,z,.15,5.4,.15)));
-  [-2.1,0,2.1].forEach((x,lane)=>[.8,2.2,3.6].forEach(y=>{box(g,M.orange,x,y,0,.13,.12,4.3);[-1.4,0,1.4].forEach((z,i)=>load(g,x,y+.1,z,i+lane));}));
-  [-2.1,0,2.1].forEach(x=>[-2.2,2.2].forEach(z=>strut(g,new THREE.Vector3(x,.4,z),new THREE.Vector3(x,5,z+(z>0?-.5:.5)),M.zinc)));
+  // Bloque drive-in con calles profundas; carriles de apoyo a ambos lados de cada palet.
+  const aisles=[-2.55,0,2.55];
+  [-3.7,-1.25,1.25,3.7].forEach(x=>[-2.35,2.35].forEach(z=>{
+    upright(g,x,z,5.8);
+    diagonalBay(g,x,z,z+.8,.3,2.8); diagonalBay(g,x,z+.8,z,2.8,5.5);
+  }));
+  aisles.forEach((x,lane)=>{
+    [1.0,2.45,3.9].forEach((y,level)=>{
+      [-1.65,-.55,.55,1.65].forEach((z,depth)=>{
+        [-.48,.48].forEach(dx=>box(g,M.zinc,x+dx,y,z,.075,.09,1.0));
+        palletLoad(g,x,y+.08,z,lane+depth+level);
+      });
+    });
+    box(g,M.yellow,x,.035,0,.09,.07,5.5);
+  });
+  [-3.7,3.7].forEach(x=>box(g,M.orange,x,.18,0,.16,.3,5.2));
 }
 function cantilever(g:THREE.Group) {
-  [-3,-1,1,3].forEach(x=>{box(g,M.blue,x,2.6,0,.22,5.2,.25);box(g,M.dark,x,.2,0,1,.25,1.1);[-1.5,-.5,.5,1.5].forEach(z=>[.6,1.8,3].forEach(y=>box(g,M.orange,x,y,z,1.7,.13,.13)));});
-  for(let i=0;i<5;i++){const z=-1.5+i*.75;roller(g,0,.78,z,6.8,.14);roller(g,0,2,z,6.8,.11);}
-  [-1,0,1].forEach(y=>box(g,M.wood,0,3.7+y*.2,0,7,.16,.12));
+  // Columnas en voladizo con bases extendidas, brazos y paquetes de material largo.
+  [-3,-1,1,3].forEach(x=>{
+    box(g,M.blue,x,2.9,0,.2,5.8,.22);
+    box(g,M.dark,x,.18,0,1.25,.22,1.05);
+    strut(g,new THREE.Vector3(x,.3,0),new THREE.Vector3(x,2.7,-.65),M.zinc,.07);
+    [-2.2,-1.1,0,1.1,2.2].forEach(z=>{
+      [-.0,.0].forEach(()=>box(g,M.orange,x,1.0,z,1.65,.13,.14));
+      box(g,M.orange,x,2.25,z,1.65,.13,.14);
+      box(g,M.orange,x,3.5,z,1.65,.13,.14);
+    });
+  });
+  // Perfiles, tubos y tableros representados como haces longitudinales.
+  for(let i=0;i<5;i++){
+    const z=-1.55+i*.72;
+    box(g,i%2?M.zinc:M.dark,0,1.12,z,7.4,.11,.12);
+    box(g,M.wood,0,2.37,z,7.4,.16,.18);
+    roller(g,0,3.62,z,7.4,.07);
+  }
+  [-3,-1,1,3].forEach(x=>box(g,M.yellow,x,.08,0,1.35,.08,1.15));
 }
 function dynamic(g:THREE.Group) {
-  [-2.6,-.85,.85,2.6].forEach(x=>[-.2,2].forEach(z=>box(g,M.blue,x,2.3,z,.14,4.6,.14)));
-  [-1.7,0,1.7].forEach((x,lane)=>[.9,2.3,3.7].forEach(y=>{for(let r=0;r<11;r++)roller(g,x,y,-2+r*.39,1.45,.065);box(g,M.orange,x,y+.08,-2,1.55,.1,.1);load(g,x,y+.1,1.1,lane);}));
+  // Canales FIFO inclinados: rodillos transversales, frenos y separador en descarga.
+  [-3.3,-1.1,1.1,3.3].forEach(x=>[-2.1,2.1].forEach(z=>upright(g,x,z,4.7)));
+  [-2.2,0,2.2].forEach((x,lane)=>{
+    for(let r=0;r<13;r++){
+      const z=-2.25+r*.36, y=2.1-r*.018;
+      roller(g,x,y,z,1.85,.055);
+    }
+    [-.92,.92].forEach(dx=>box(g,M.blue,x+dx,2.05,0,.055,.14,4.8));
+    box(g,M.orange,x,1.92,-2.25,1.95,.16,.16);
+    box(g,M.yellow,x,2.02,2.12,1.95,.2,.12);
+    palletLoad(g,x,2.2,1.45,lane);
+  });
+  // Bastidores y arriostramiento trasero.
+  [-3.3,3.3].forEach(x=>diagonalBay(g,x,-2.1,2.1,.3,4.4));
 }
 function mezzanine(g:THREE.Group) {
-  [-3,3].forEach(x=>[-1.8,1.8].forEach(z=>box(g,M.blue,x,1.9,z,.22,3.8,.22)));
-  [-3,0,3].forEach(x=>box(g,M.dark,x,3.65,0,.18,.22,4.2));
-  box(g,M.zinc,0,3.82,0,6.1,.16,4);
-  [-2.8,-1.4,0,1.4,2.8].forEach(x=>box(g,M.blue,x,4.4,-1.9,.055,1,.055));
-  [-1.9,1.9].forEach(z=>box(g,M.orange,0,5,z,6.1,.08,.08));
-  for(let i=0;i<9;i++)box(g,M.wood,-2.1,.25+i*.39,3.4-i*.43,1.15,.09,.43);
-  strut(g,new THREE.Vector3(-2.7,.2,3.7),new THREE.Vector3(-2.7,3.8,-.15),M.dark,.09);
+  // Entreplanta de estructura metálica con piso, escalera y protección perimetral.
+  [-3.2,3.2].forEach(x=>[-1.8,1.8].forEach(z=>{
+    box(g,M.blue,x,2.0,z,.2,4,.2);
+    box(g,M.dark,x,.12,z,.48,.18,.48);
+  }));
+  [-3.2,0,3.2].forEach(x=>box(g,M.blue,x,3.95,0,.22,.24,4.1));
+  [-3.2,3.2].forEach(z=>box(g,M.dark,0,3.95,z,6.6,.24,.22));
+  box(g,M.zinc,0,4.12,0,6.4,.16,3.8);
+  // Paneles de piso modulares.
+  for(let x=-2.8;x<=2.81;x+=.7) box(g,M.zinc,x,4.22,0,.66,.055,3.65);
+  // Barandilla con montantes, pasamanos y rodapié.
+  [-2.8,-1.4,0,1.4,2.8].forEach(x=>box(g,M.blue,x,4.78,-1.83,.055,1.05,.055));
+  box(g,M.orange,0,5.28,-1.83,6.0,.07,.07); box(g,M.orange,0,4.35,-1.83,6.0,.07,.07);
+  box(g,M.dark,0,4.3,-1.72,6.0,.15,.08);
+  // Escalera inclinada con peldaños y dos zancas.
+  strut(g,new THREE.Vector3(-2.2,.25,2.5),new THREE.Vector3(-2.2,4.1,-1.2),M.dark,.1);
+  strut(g,new THREE.Vector3(-1.0,.25,2.5),new THREE.Vector3(-1.0,4.1,-1.2),M.dark,.1);
+  for(let i=0;i<12;i++) box(g,M.zinc,-1.6,.35+i*.31,2.35-i*.3,1.25,.07,.34);
 }
 function picking(g:THREE.Group) {
-  [-3,-1,1,3].forEach(x=>[-.9,.9].forEach(z=>box(g,M.blue,x,1.75,z,.1,3.5,.1)));
-  [-.7,.2,1.1,2,2.9].forEach((y,level)=>{for(let bay=0;bay<3;bay++){const x=-2+bay*2;box(g,M.zinc,x,y,0,1.9,.08,2);for(let b=0;b<3;b++){const bx=x-.62+b*.62;box(g,level%2?M.green:M.box,bx,y+.28,0,.5,.48,1.25);box(g,M.dark,bx,y+.28,.64,.22,.07,.025);}}});
-  box(g,M.dark,0,.12,2,7.8,.18,.6);box(g,M.box,-4,.55,1.8,.75,1,.75);
+  // Estantería manual de media carga: montantes, largueros, paneles y cajas.
+  [-3.1,-1.05,1.05,3.1].forEach(x=>[-1,1].forEach(z=>{
+    upright(g,x,z,3.8);
+    diagonalBay(g,x,z,z+.55,.2,1.9); diagonalBay(g,x,z+.55,z,1.9,3.6);
+  }));
+  [.65,1.55,2.45,3.35].forEach((y,level)=>{
+    [-2.1,0,2.1].forEach(x=>{
+      beam(g,x,y,0,1.9);
+      box(g,M.zinc,x,y+.08,0,1.85,.055,1.85);
+      for(let b=0;b<3;b++){
+        const bx=x-.55+b*.55;
+        box(g,level%2?M.green:M.box,bx,y+.38,0,.46,.58,1.2);
+      }
+    });
+  });
+  box(g,M.dark,0,.08,2.2,7.8,.16,.45);
 }
 function automated(g:THREE.Group) {
-  [-3.1,-1.05,1.05,3.1].forEach(x=>{[-1,1].forEach(z=>box(g,M.blue,x,4.1,z,.15,8.2,.14));[1.2,2.6,4,5.4,6.8].forEach((y,l)=>{box(g,M.orange,x+(x<0?.52:-.52),y,-1,1.1,.11,.12);box(g,M.orange,x+(x<0?.52:-.52),y,1,1.1,.11,.12);if(l<4)load(g,x+(x<0?.52:-.52),y+.12,0,l,.9,1.4);});});
-  box(g,M.dark,0,.12,0,1.25,.22,6);box(g,M.orange,0,3.8,0,.55,6.8,.5);box(g,M.dark,0,7.2,0,.7,.18,.8);box(g,M.glass,0,4.3,.28,.4,.65,.035);
-  for(let i=0;i<4;i++)box(g,M.zinc,-.55+i*.36,.26,3.4,.28,.22,1.1);
+  // AS/RS de paletas: dos calles altas y mástil de transelevador con carro extractor.
+  [-3.2,-1.0,1.0,3.2].forEach(x=>{
+    [-1.25,1.25].forEach(z=>{
+      upright(g,x,z,8.5);
+      diagonalBay(g,x,z,z+.8,.3,4.2); diagonalBay(g,x,z+.8,z,4.2,8.2);
+    });
+    [1.25,2.8,4.35,5.9,7.45].forEach((y,level)=>{
+      [-1.25,1.25].forEach(z=>{
+        beam(g,x,y,z,1.95);
+        palletLoad(g,x,y+.12,z,level);
+      });
+    });
+  });
+  // Carriles de guiado inferior/superior y transportadores de cabecera.
+  box(g,M.dark,0,.12,0,.18,.16,6.5); box(g,M.dark,0,8.35,0,.18,.16,6.5);
+  box(g,M.orange,0,4.0,0,.22,7.6,.24);
+  box(g,M.zinc,0,4.0,0,.78,.28,.7);
+  box(g,M.dark,0,4.0,.48,1.15,.12,.12);
+  for(let i=0;i<12;i++) roller(g,-4.0+i*.72,.55,3.8,1.1,.055);
+  box(g,M.orange,0,.48,3.8,8.2,.12,.18);
+  box(g,M.yellow,0,.08,3.8,8.5,.08,.28);
 }
 function shell(s:THREE.Scene) {
   box(s,M.floor,0,-.28,-3,52,.55,92);
