@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 import { mezzanineLayout } from "./mezzanineLayout";
 import { hotspotAnchors } from "./hotspotAnchors";
+import { createUprightPerforations } from "./perforationInstances";
 gsap.registerPlugin(ScrollTrigger);
 
 type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
@@ -23,6 +24,33 @@ const M = {
 };
 const geo = new THREE.BoxGeometry(1, 1, 1);
 const cyl = new THREE.CylinderGeometry(.5, .5, 1, 12);
+const pendingPerforations = new WeakMap<THREE.Object3D, THREE.Matrix4[]>();
+const perforationDummy = new THREE.Object3D();
+function queueUprightPerforations(parent: THREE.Object3D, x: number, z: number, height: number) {
+  const transforms = pendingPerforations.get(parent) ?? [];
+  for (const [px, py, pz, sx, sy, sz] of createUprightPerforations(x, z, height)) {
+    perforationDummy.position.set(px, py, pz);
+    perforationDummy.rotation.set(0, 0, 0);
+    perforationDummy.scale.set(sx, sy, sz);
+    perforationDummy.updateMatrix();
+    transforms.push(perforationDummy.matrix.clone());
+  }
+  pendingPerforations.set(parent, transforms);
+}
+function flushUprightPerforations(parent: THREE.Object3D) {
+  const transforms = pendingPerforations.get(parent);
+  if (!transforms?.length) return;
+  const mesh = new THREE.InstancedMesh(geo, M.dark, transforms.length);
+  transforms.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.frustumCulled = true;
+  mesh.name = "upright-perforations-instanced";
+  parent.add(mesh);
+  pendingPerforations.delete(parent);
+}
+
 function box(p: THREE.Object3D, m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
   const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.scale.set(w,h,d); o.castShadow = m !== M.glass; o.receiveShadow = m !== M.glass; p.add(o); return o;
 }
@@ -35,7 +63,7 @@ function strut(p: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, m: THREE.M
 }
 function upright(p:THREE.Object3D,x:number,z:number,height=6.2) {
   box(p,M.blue,x,height/2,z,.095,height,.075);
-  for(let y=.22;y<height-.15;y+=.1) box(p,M.dark,x,y,z+.039,.035,.025,.008);
+  queueUprightPerforations(p, x, z, height);
   box(p,M.zinc,x,.055,z,.34,.11,.28);
   [-.09,.09].forEach(dx=>box(p,M.dark,x+dx,.025,z,.035,.05,.035));
 }
@@ -366,7 +394,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     const builders: Array<(group: THREE.Group) => void>=[conventional,(group)=>compact(group,compactMode),cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
     const marker=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,10,32),M.yellow);marker.rotation.x=Math.PI/2;marker.visible=false;marker.castShadow=true;scene.add(marker);
     const hotspotGeometry=new THREE.SphereGeometry(.38,12,8);const hotspotMaterial=new THREE.MeshBasicMaterial({color:0xef7138,transparent:true,opacity:.12,wireframe:true,depthWrite:false});const hotspotRingGeometry=new THREE.TorusGeometry(.22,.035,8,20);const hotspotRingMaterial=new THREE.MeshBasicMaterial({color:0xef7138,transparent:true,opacity:.95});const hotspotNodes:THREE.Mesh[]=[];
-    builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);
+    builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);flushUprightPerforations(g);
       for(const [hotspotId,position] of Object.entries(hotspotAnchors[storageSystems[i].id])){const node=new THREE.Mesh(hotspotGeometry,hotspotMaterial);node.position.set(x+position[0],position[1]+.2,z+position[2]);node.userData={systemId:storageSystems[i].id,hotspotId,zoneIndex:i};const ring=new THREE.Mesh(hotspotRingGeometry,hotspotRingMaterial);ring.rotation.x=Math.PI/2;node.add(ring);node.visible=false;scene.add(node);hotspotNodes.push(node);}
       // Delimitación visual de cada sector y su zona de trabajo.
       const w=i===10?13:12,d=11.2;
