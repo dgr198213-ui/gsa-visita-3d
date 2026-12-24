@@ -31,12 +31,6 @@ function strut(p: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, m: THREE.M
   const d = b.clone().sub(a); const o = new THREE.Mesh(new THREE.BoxGeometry(thick,d.length(),thick),m);
   o.position.copy(a.clone().add(b).multiplyScalar(.5)); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); o.castShadow=true; p.add(o);
 }
-function load(p: THREE.Object3D, x:number,y:number,z:number, variant=0, w=1.15,d=1) {
-  [-.34,0,.34].forEach(dx=>box(p,M.wood,x+dx*w,y+.08,z,w*.25,.16,d));
-  const mat=variant%2?M.box2:M.box;
-  [-.24,.24].forEach(dx=>{box(p,mat,x+dx*w,y+.48,z,w*.43,.62,d*.82);box(p,mat,x+dx*w,y+.84,z,w*.43,.62,d*.82);});
-}
-
 function upright(p:THREE.Object3D,x:number,z:number,height=6.2) {
   box(p,M.blue,x,height/2,z,.095,height,.075);
   for(let y=.22;y<height-.15;y+=.1) box(p,M.dark,x,y,z+.039,.035,.025,.008);
@@ -65,7 +59,7 @@ function diagonalBay(p:THREE.Object3D,x:number,z1:number,z2:number,y1:number,y2:
 function conventional(g:THREE.Group) {
   // Tres módulos de paletización: bastidores triangulados, largueros y unidades de carga.
   const bays=[-2.65,0,2.65], frames=[-4,-1.33,1.33,4];
-  frames.forEach((z,i)=>{
+  frames.forEach((z)=>{
     upright(g,-3.15,z,6.1); upright(g,3.15,z,6.1);
     diagonalBay(g,-3.15,z-.0,z+.88,.25,2.9); diagonalBay(g,-3.15,z+.88,z,2.9,5.75);
     diagonalBay(g,3.15,z-.0,z+.88,.25,2.9); diagonalBay(g,3.15,z+.88,z,2.9,5.75);
