@@ -22,7 +22,7 @@ Las propuestas no introducen dimensiones normativas. Las cotas deben permanecer 
 | Dinámica FIFO | P1 | Pendiente: diferenciar visualmente entrada/salida y verificar frenos, flechas y hotspot; sin cambios en V6. |
 | Bases móviles | P0 | Corregida la separación entre chasis centrales: queda una abertura geométrica de 1,3 m, compatible con la banda visual de calle de 1,25 m. Pendiente revisar enclavamientos y protecciones. |
 | Pallet Shuttle | P1 | Corregido: un único shuttle en canal central/nivel intermedio y hueco reservado para evitar solape con la paleta. Pendiente revisar hotspot y transferencia frontal. |
-| Entreplanta | P1 | Pendiente: hueco de escalera, desembarco, pendiente y puerta de transferencia requieren rediseño. |
+| Entreplanta | P1 | V6.1: escalera con peldaños, hueco de forjado, desembarco y transferencia protegida representados. Pendiente revisión visual en móvil y escritorio. |
 | Picking manual | P1 | Pendiente: aclarar o desarrollar la pasarela elevada; hotspot de caja por corregir. |
 | Miniload | P0 | Pendiente: revisar posición de extracción y coherencia de bandejas frente al pasillo. |
 | AS/RS paletas | P0 | Corregida la posición de la paleta capturada para mantenerla dentro de la calle y bajo el larguero superior. Pendiente desarrollar estaciones de entrada/salida conectadas. |
@@ -147,3 +147,18 @@ Las cotas de la capa técnica deben seguir siendo etiquetas conceptuales. No con
 ## Resultado esperado
 
 Después de estas correcciones, cada familia debería permitir responder visualmente a tres preguntas: **qué sistema es**, **qué componente se está señalando** y **cómo funciona el flujo de carga**. La geometría seguirá siendo ilustrativa y no sustituirá cálculo, planos de fabricación, BOM validado ni documentación de proyecto.
+
+
+## Actualización V6.1 — Entreplanta
+
+La función `mezzanine()` se ha reorganizado para que la lectura del sistema sea inequívoca:
+
+- Forjado formado por paneles modulares, dejando dos huecos geométricos diferenciados: acceso peatonal y transferencia de paletas.
+- Escalera con 16 peldaños, largueros laterales, doble pasamanos inclinado y desembarco separado del área de transferencia.
+- Barandilla perimetral con pasamanos superior, travesaño intermedio y rodapié.
+- Hueco de transferencia con perímetro señalizado y puerta representada en posición cerrada.
+- Parámetros geométricos aislados en `src/experience/mezzanineLayout.ts` y pruebas unitarias asociadas.
+
+**Referencia documental:** el *Manual Técnico de Dibujo e Ingeniería de Sistemas de Almacenaje Industrial*, apartado 5.3 (página 9 del PDF), indica representar barandillas de 1000 mm, rodapié de 150 mm, escaleras de paso inclinado y puertas basculantes o correderas para el trasvase de paletas.
+
+**Límite:** las cotas internas de la escena son parámetros de representación. La geometría no acredita cumplimiento normativo, capacidad, ergonomía, evacuación ni dimensionamiento constructivo. Requiere revisión técnica y visual antes de utilizarse como referencia de proyecto.
