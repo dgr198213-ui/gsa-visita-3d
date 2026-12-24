@@ -193,13 +193,67 @@ function automated(g:THREE.Group) {
   box(g,M.orange,0,.48,3.8,8.2,.12,.18);
   box(g,M.yellow,0,.08,3.8,8.5,.08,.28);
 }
+function mobile(g:THREE.Group) {
+  // Bloques de estantería sobre chasis y una única calle de acceso activa.
+  [-3.3,-1.8,1.8,3.3].forEach((x)=>{
+    box(g,M.blue,x,2.7,0,.28,5.4,1.65);
+    [1.0,2.35,3.7,5.05].forEach((y)=>box(g,M.orange,x,y,0,1.55,.09,1.5));
+    box(g,M.dark,x,.16,0,1.9,.14,1.9); box(g,M.zinc,x,.035,0,2.1,.05,2.05);
+  });
+  box(g,M.yellow,0,.018,0,1.25,.035,6.8);
+  box(g,M.orange,0,.2,0,1.1,.08,6.8);
+  [-.62,.62].forEach((x)=>box(g,M.zinc,x,.08,0,.06,.08,7.0));
+  box(g,M.yellow,0,1.0,-3.35,1.35,.12,.1); box(g,M.yellow,0,1.0,3.35,1.35,.12,.1);
+}
+function shuttle(g:THREE.Group) {
+  // Canales profundos con carriles de rodadura y carro satélite visible.
+  [-3.3,-1.1,1.1,3.3].forEach((x)=>[-2.2,2.2].forEach((z)=>upright(g,x,z,5.2)));
+  [-2.2,0,2.2].forEach((x,lane)=>{
+    [-1.55,1.55].forEach((z)=>box(g,M.zinc,x,1.15,z,.09,.12,4.1));
+    [1.1,2.45,3.8].forEach((y,level)=>{
+      box(g,M.orange,x,y,0,2.9,.08,.08);
+      [-1.35,0,1.35].forEach((z,depth)=>palletLoad(g,x,y+.08,z,lane+level+depth));
+    });
+    box(g,M.orange,x,.2,0,2.8,.12,.22); box(g,M.yellow,x,.12,-2.1,2.8,.1,.12);
+  });
+  box(g,M.dark,0,1.0,-2.55,8.0,.12,.12);
+}
+function miniload(g:THREE.Group) {
+  // Estantería alta para cubetas, carro extractor y transportador de cabecera.
+  [-3.1,-1.05,1.05,3.1].forEach((x)=>[-1.3,1.3].forEach((z)=>{
+    upright(g,x,z,7.2);
+    [1.1,2.35,3.6,4.85,6.1].forEach((y)=>{
+      beam(g,x,y,z,1.85);
+      box(g,M.box,x,y+.28,z,.95,.42,1.05);
+    });
+  }));
+  box(g,M.orange,0,3.6,0,.22,7.0,.2);
+  box(g,M.zinc,0,3.6,0,.8,.18,.55);
+  for(let i=0;i<10;i++) roller(g,-3.5+i*.78,.45,3.5,.9,.05);
+  box(g,M.orange,0,.48,3.5,7.8,.12,.18); box(g,M.yellow,0,.08,3.5,8.2,.08,.25);
+}
+function autoportant(g:THREE.Group) {
+  // Envolvente conceptual: racks, prolongadores, cubierta y fachadas.
+  [-3.2,-1.6,0,1.6,3.2].forEach((x)=>{
+    [-1.65,1.65].forEach((z)=>{
+      upright(g,x,z,9.2);
+      [1.3,2.8,4.3,5.8,7.3,8.6].forEach((y)=>beam(g,x,y,z,1.95));
+    });
+  });
+  box(g,M.dark,0,9.25,0,8.2,.22,4.2);
+  box(g,M.glass,0,5.0,-2.35,8.0,8.0,.08);
+  box(g,M.glass,-4.15,5.0,0,.08,8.0,4.8);
+  strut(g,new THREE.Vector3(-4,8.9,0),new THREE.Vector3(0,10.4,0),M.zinc,.1);
+  strut(g,new THREE.Vector3(0,10.4,0),new THREE.Vector3(4,8.9,0),M.zinc,.1);
+  box(g,M.yellow,0,.03,0,8.8,.06,4.8);
+}
 function shell(s:THREE.Scene) {
-  box(s,M.floor,0,-.28,-3,52,.55,92);
-  box(s,M.dark,0,9.5,-49,52,19,.45);box(s,M.dark,-25.8,9.5,-3,.45,19,92);box(s,M.dark,25.8,9.5,-3,.45,19,92);
-  for(let z=39;z>=-45;z-=12){[-24,24].forEach(x=>box(s,M.blue,x,9.3,z,.32,18.6,.32));strut(s,new THREE.Vector3(-24,18.2,z),new THREE.Vector3(24,18.2,z),M.dark,.16);strut(s,new THREE.Vector3(-24,18.2,z),new THREE.Vector3(0,14.8,z),M.zinc,.09);strut(s,new THREE.Vector3(0,14.8,z),new THREE.Vector3(24,18.2,z),M.zinc,.09);}
-  for(let z=35;z>=-43;z-=8){box(s,M.yellow,-4.2,.012,z,.055,.025,6.5);box(s,M.yellow,4.2,.012,z,.055,.025,6.5);}
-  box(s,M.yellow,0,.015,-3,3.2,.03,88);
-  for(let z=31;z>=-39;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
+  box(s,M.floor,0,-.28,-9,52,.55,150);
+  box(s,M.dark,0,9.5,-84,52,19,.45);box(s,M.dark,-25.8,9.5,-9,.45,19,150);box(s,M.dark,25.8,9.5,-9,.45,19,150);
+  for(let z=60;z>=-78;z-=12){[-24,24].forEach(x=>box(s,M.blue,x,9.3,z,.32,18.6,.32));strut(s,new THREE.Vector3(-24,18.2,z),new THREE.Vector3(24,18.2,z),M.dark,.16);strut(s,new THREE.Vector3(-24,18.2,z),new THREE.Vector3(0,14.8,z),M.zinc,.09);strut(s,new THREE.Vector3(0,14.8,z),new THREE.Vector3(24,18.2,z),M.zinc,.09);}
+  for(let z=58;z>=-76;z-=8){box(s,M.yellow,-4.2,.012,z,.055,.025,6.5);box(s,M.yellow,4.2,.012,z,.055,.025,6.5);}
+  box(s,M.yellow,0,.015,-9,3.2,.03,142);
+  for(let z=55;z>=-73;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
 export default function WarehouseScene({onZoneChange,reduced}:Props) {
   const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);const reducedMotion=useRef(reduced);callback.current=onZoneChange;
@@ -209,26 +263,26 @@ export default function WarehouseScene({onZoneChange,reduced}:Props) {
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});}catch{root.dataset.webgl="unavailable";return;}
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));renderer.setSize(root.clientWidth,root.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
     const scene=new THREE.Scene();scene.background=new THREE.Color(0xe8ece9);scene.fog=new THREE.Fog(0xe8ece9,65,125);
-    const mobile=()=>root.clientWidth<850;const camera=new THREE.PerspectiveCamera(mobile()?58:43,root.clientWidth/root.clientHeight,.1,180);camera.position.set(0,14,mobile()?49:39);
+    const isMobile=()=>root.clientWidth<850;const camera=new THREE.PerspectiveCamera(isMobile()?58:43,root.clientWidth/root.clientHeight,.1,220);camera.position.set(0,14,isMobile()?64:58);
     scene.add(new THREE.HemisphereLight(0xf5f7f5,0x68777a,2.15));const sun=new THREE.DirectionalLight(0xffe6c6,3.2);sun.position.set(-18,30,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
     const fill=new THREE.DirectionalLight(0xc8e0ee,1.15);fill.position.set(18,12,-35);scene.add(fill);shell(scene);
-    const builders=[conventional,compact,cantilever,dynamic,mezzanine,picking,automated],zs=[30,18,6,-6,-18,-30,-42],xs=[-12,12,-12,12,-12,12,0];
+    const builders=[conventional,compact,cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
     builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);
       // Delimitación visual de cada sector y su zona de trabajo.
-      const w=i===6?13:12,d=11.2;
+      const w=i===10?13:12,d=11.2;
       box(scene,M.yellow,x,.018,z-d/2,w,.035,.07);box(scene,M.yellow,x,.018,z+d/2,w,.035,.07);
       box(scene,M.yellow,x-w/2,.018,z,.07,.035,d);box(scene,M.yellow,x+w/2,.018,z,.07,.035,d);
     });
     // Cada parada centra la cámara en el sistema correspondiente; antes los objetivos
     // estaban desplazados respecto a varias zonas y la vista acababa mostrando suelo vacío.
-    const cameraPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,13,48],[-12,9.5,43],[12,9.2,31],[-12,8.8,19],[12,8.5,7],[-12,9,-5],[12,9.5,-17],[0,11,-29]];
-    const targetPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,2.5,30],[-12,2.8,30],[12,2.8,18],[-12,2.8,6],[12,2.8,-6],[-12,3,-18],[12,2.8,-30],[0,3.5,-42]];
-    const path=new THREE.CatmullRomCurve3(cameraPoints.map(p=>new THREE.Vector3(p[0],p[1]+(mobile()?0.8:0),p[2]))),aim=new THREE.CatmullRomCurve3(targetPoints.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
-    let progress=0,raf=0;const render=()=>{raf=0;const p=reducedMotion.current?Math.round(progress*7)/7:progress;camera.position.copy(path.getPoint(p));camera.lookAt(aim.getPoint(p));renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
-    const state={p:0};const tween=gsap.to(state,{p:1,ease:"none",onUpdate:()=>{progress=state.p;queue();callback.current(storageSystems[Math.min(6,Math.floor(progress*7))].id);},scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
-    const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=mobile()?58:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
+    const cameraPoints=[[0,14,68],...zs.map((z,i)=>[xs[i],9.3,z+10] as [number,number,number])];
+    const targetPoints=[[0,2.5,48],...zs.map((z,i)=>[xs[i],3.1,z] as [number,number,number])];
+    const path=new THREE.CatmullRomCurve3(cameraPoints.map(p=>new THREE.Vector3(p[0],p[1]+(isMobile()?0.8:0),p[2]))),aim=new THREE.CatmullRomCurve3(targetPoints.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+    const zoneCount=storageSystems.length;let progress=0,raf=0;const render=()=>{raf=0;const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;camera.position.copy(path.getPoint(p));camera.lookAt(aim.getPoint(p));renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
+    const state={p:0};const tween=gsap.to(state,{p:1,ease:"none",onUpdate:()=>{progress=state.p;queue();callback.current(storageSystems[Math.min(zoneCount-1,Math.floor(progress*zoneCount))].id);},scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
+    const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=isMobile()?58:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
     const lost=(e:Event)=>{e.preventDefault();root.dataset.webgl="lost";};renderer.domElement.addEventListener("webglcontextlost",lost);
     return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});renderer.dispose();renderer.domElement.remove();};
   },[]);
-  return <div className="scene" ref={host} aria-label="Showroom tridimensional de siete sistemas de almacenaje"><div className="scene-hint">SHOWROOM LOGÍSTICO · MODELO 3D</div><div className="webgl-fallback"><strong>Vista 3D no disponible</strong><p>El recorrido sigue disponible mediante las siete fichas de sistemas de almacenaje.</p></div></div>;
+  return <div className="scene" ref={host} aria-label="Showroom tridimensional de once sistemas de almacenaje"><div className="scene-hint">SHOWROOM LOGÍSTICO · MODELO 3D</div><div className="webgl-fallback"><strong>Vista 3D no disponible</strong><p>El recorrido sigue disponible mediante las once fichas de sistemas de almacenaje.</p></div></div>;
 }
