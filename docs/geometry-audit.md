@@ -14,19 +14,19 @@ Las propuestas no introducen dimensiones normativas. Las cotas deben permanecer 
 
 ## Resumen de prioridades
 
-| Familia | Prioridad | Estado tras la implementación |
+| Familia | Prioridad | Estado tras V6 |
 |---|---:|---|
-| APR convencional | P1 | Implementado: unión conceptual, placa base, anclajes y hotspot del bastidor ajustado. |
-| Compactación | P0 | Implementado: modo Drive-Through explícito, dos frentes operativos y guías diferenciadas. |
-| Cantilever | P1 | Implementado: puentes longitudinales y retenciones continuas de carga. |
-| Dinámica FIFO | P1 | Implementado: pendiente más legible, freno/separador reforzado y primera unidad destacada. |
-| Bases móviles | P0 | Implementado: raíles continuos, rodillos distribuidos, barreras y calle activa. |
-| Pallet Shuttle | P1 | Implementado: shuttle en canal intermedio, carga visible y frente de transferencia. |
-| Entreplanta | P1 | Implementado: rodapié, transferencia protegida y barrera de acceso. |
-| Picking manual | P1 | Implementado: pasarela baja de reposición con barandillas. |
-| Miniload | P0 | Implementado: dos frentes de rack, pasillo central, extractor, transportador y puesto P&D. |
-| AS/RS paletas | P0 | Implementado: cargas fuera del pasillo, dos caras de rack y transelevador con carro extractor. |
-| Autoportante | P1 | Implementado: panelización, transferencia frontal, placas base y anclajes conceptuales. |
+| APR convencional | P1 | Pendiente: la geometría actual necesita revisar uniones, apoyos y hotspot; no se ha modificado en V6. |
+| Compactación | P0 | Selector Drive-In / Drive-Through añadido a la interfaz y conectado al constructor geométrico. Pendiente validar visualmente topes, guiado y arriostramiento por calle. |
+| Cantilever | P1 | Pendiente: revisar voladizos de carga y retenciones; sin cambios en V6. |
+| Dinámica FIFO | P1 | Pendiente: diferenciar visualmente entrada/salida y verificar frenos, flechas y hotspot; sin cambios en V6. |
+| Bases móviles | P0 | Corregida la separación entre chasis centrales: queda una abertura geométrica de 1,3 m, compatible con la banda visual de calle de 1,25 m. Pendiente revisar enclavamientos y protecciones. |
+| Pallet Shuttle | P1 | Corregido: un único shuttle en canal central/nivel intermedio y hueco reservado para evitar solape con la paleta. Pendiente revisar hotspot y transferencia frontal. |
+| Entreplanta | P1 | Pendiente: hueco de escalera, desembarco, pendiente y puerta de transferencia requieren rediseño. |
+| Picking manual | P1 | Pendiente: aclarar o desarrollar la pasarela elevada; hotspot de caja por corregir. |
+| Miniload | P0 | Pendiente: revisar posición de extracción y coherencia de bandejas frente al pasillo. |
+| AS/RS paletas | P0 | Corregida la posición de la paleta capturada para mantenerla dentro de la calle y bajo el larguero superior. Pendiente desarrollar estaciones de entrada/salida conectadas. |
+| Autoportante | P1 | Envolvente semitransparente activada y excluida de sombras; pendiente detallar puertas y transferencia. |
 
 ## Análisis y corrección propuesta por familia
 

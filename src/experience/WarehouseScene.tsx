@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 gsap.registerPlugin(ScrollTrigger);
 
-type Props = { onZoneChange: (id: StorageSystemId) => void; focusHotspot: string | null; reduced: boolean };
+type Props = { onZoneChange: (id: StorageSystemId) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: 0x31566a, metalness: .55, roughness: .4 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x243b49, metalness: .5, roughness: .45 }),
@@ -17,7 +17,7 @@ const M = {
   box: new THREE.MeshStandardMaterial({ color: 0xc9a878 }),
   box2: new THREE.MeshStandardMaterial({ color: 0xd9c29d }),
   green: new THREE.MeshStandardMaterial({ color: 0x6f927b }),
-  glass: new THREE.MeshStandardMaterial({ color: 0x91b6bd, metalness: .15, roughness: .25 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x91b6bd, metalness: .15, roughness: .25, transparent: true, opacity: .16, depthWrite: false }),
 };
 const hotspotTargets: Record<StorageSystemId, Record<string, [number, number, number]>> = {
   conventional: { upright: [-3.15, 2.8, -4], beam: [0, 3.35, 0] },
@@ -35,7 +35,7 @@ const hotspotTargets: Record<StorageSystemId, Record<string, [number, number, nu
 const geo = new THREE.BoxGeometry(1, 1, 1);
 const cyl = new THREE.CylinderGeometry(.5, .5, 1, 12);
 function box(p: THREE.Object3D, m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
-  const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.scale.set(w,h,d); o.castShadow = true; o.receiveShadow = true; p.add(o); return o;
+  const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.scale.set(w,h,d); o.castShadow = m !== M.glass; o.receiveShadow = m !== M.glass; p.add(o); return o;
 }
 function roller(p: THREE.Object3D, x: number, y: number, z: number, length: number, radius = .07) {
   const o = new THREE.Mesh(cyl, M.zinc); o.position.set(x,y,z); o.scale.set(radius*2,length,radius*2); o.rotation.z = Math.PI/2; o.castShadow = true; p.add(o);
@@ -190,13 +190,13 @@ function automated(g:THREE.Group) {
   rackX.forEach(x=>{[1.25,2.8,4.35,5.9,7.45].forEach(y=>beamZ(g,x,y,0,6.0));diagonalBay(g,x,-2.2,0,.45,3.0);diagonalBay(g,x,0,2.2,3.0,5.8);});
   box(g,M.dark,0,.12,0,.18,.16,6.5);box(g,M.dark,0,8.35,0,.18,.16,6.5);
   // Transelevador centrado en la calle, con carro extractor y paleta capturada.
-  box(g,M.orange,0,4.0,0,.22,7.6,.24);box(g,M.zinc,-.95,4.0,0,1.9,.28,.7);box(g,M.dark,-2.0,4.0,0,.7,.12,.12);palletLoad(g,-2.35,4.1,0,1);
+  box(g,M.orange,0,4.0,0,.22,7.6,.24);box(g,M.zinc,-.78,3.05,0,1.55,.28,.7);box(g,M.dark,-1.48,3.05,0,.7,.12,.12);palletLoad(g,-1.35,3.05,0,1);
   for(let i=0;i<12;i++)roller(g,-4.0+i*.72,.55,3.8,1.1,.055);box(g,M.orange,0,.48,3.8,8.2,.12,.18);box(g,M.yellow,0,.08,3.8,8.5,.08,.28);
   [-4.0,4.0].forEach(x=>box(g,M.yellow,x,4.2,0,.08,8.2,.08));
 }
 function mobile(g:THREE.Group) {
   // Bases móviles: cuatro carros separados, raíles bajo cada carro y una única calle central de trabajo.
-  [-3,-1,1,3].forEach((x,row)=>{
+  [-4.5,-1.5,1.5,4.5].forEach((x,row)=>{
     [-.62,.62].forEach(z=>upright(g,x,z,5.4));
     box(g,M.dark,x,.16,0,1.7,.14,1.7);box(g,M.zinc,x,.035,0,1.9,.05,1.85);
     [1.0,2.35,3.7,5.05].forEach((y,level)=>{beamZ(g,x,y,0,1.5);palletLoad(g,x,y+.1,0,row+level);});
@@ -204,10 +204,11 @@ function mobile(g:THREE.Group) {
   // Los carros se desplazan longitudinalmente: los raíles deben ser continuos en X,
   // no repetirse en la misma coordenada mediante z+w*.0.
   [-.62,.62].forEach(z=>{
-    box(g,M.dark,0,.08,z,7.8,.08,.12);
-    for(let x=-3.6;x<=3.61;x+=1.2) roller(g,x,.16,z,.42,.09);
+    box(g,M.dark,0,.08,z,11.6,.08,.12);
+    for(let x=-5.4;x<=5.41;x+=1.2) roller(g,x,.16,z,.42,.09);
   });
-  [-3,-1,1,3].forEach(x=>{strut(g,new THREE.Vector3(x,.45,-.62),new THREE.Vector3(x,2.8,.62),M.zinc,.04);strut(g,new THREE.Vector3(x,2.8,.62),new THREE.Vector3(x,5.1,-.62),M.zinc,.04);});
+  [-4.5,-1.5,1.5,4.5].forEach(x=>{strut(g,new THREE.Vector3(x,.45,-.62),new THREE.Vector3(x,2.8,.62),M.zinc,.04);strut(g,new THREE.Vector3(x,2.8,.62),new THREE.Vector3(x,5.1,-.62),M.zinc,.04);});
+  // Calle activa de 1,25 m entre los chasis centrales situados en x = ±1,5.
   box(g,M.yellow,0,.018,0,1.25,.035,6.8);box(g,M.orange,0,.2,0,1.1,.08,6.8);
   [-.72,.72].forEach(x=>box(g,M.yellow,x,1.05,0,.06,1.05,6.8));
   [-3.8,3.8].forEach(z=>box(g,M.yellow,0,1.9,z,7.9,.12,.06));
@@ -219,12 +220,13 @@ function shuttle(g:THREE.Group) {
   [-3.3,-1.1,1.1,3.3].forEach((x)=>[-2.2,2.2].forEach((z)=>{upright(g,x,z,5.2);diagonalBay(g,x,z,z+.65,.35,2.7);diagonalBay(g,x,z+.65,z,2.7,5.0);}));
   [-2.2,0,2.2].forEach((x,lane)=>{
     [1.1,2.45,3.8].forEach((y,level)=>{
-      [-1.35,0,1.35].forEach((z,depth)=>{box(g,M.zinc,x,y,z,.09,.12,1.85);palletLoad(g,x,y+.08,z,lane+level+depth);});
+      [-1.35,0,1.35].forEach((z,depth)=>{box(g,M.zinc,x,y,z,.09,.12,1.85);if(!(lane===1 && level===1 && z===0))palletLoad(g,x,y+.08,z,lane+level+depth);});
       box(g,M.orange,x,y,0,2.8,.08,.08);box(g,M.yellow,x,y+.16,-2.05,2.8,.1,.1);box(g,M.yellow,x,y+.16,2.05,2.8,.1,.1);
     });
-    // Un único shuttle activo en un canal intermedio, con plataforma, ruedas y carga visible.
-    box(g,M.dark,x,2.42,0,.65,.18,.9);box(g,M.orange,x,2.57,0,.5,.12,.7);[-.32,.32].forEach(z=>box(g,M.zinc,x,2.35,z,.12,.08,.18));box(g,M.box,x,2.88,0,.55,.38,.72);
   });
+  // Un único shuttle activo en el canal central y nivel intermedio; su ubicación queda libre.
+  box(g,M.dark,0,2.42,0,.65,.18,.9);box(g,M.orange,0,2.57,0,.5,.12,.7);
+  [-.32,.32].forEach(z=>box(g,M.zinc,0,2.35,z,.12,.08,.18));box(g,M.box,0,2.88,0,.55,.38,.72);
   box(g,M.dark,0,1.0,-2.55,8.0,.12,.12);box(g,M.yellow,0,.15,2.55,8.0,.12,.12);box(g,M.orange,0,1.18,-2.78,1.5,.12,.65);box(g,M.yellow,0,1.32,-2.45,1.65,.08,.08);
   [-2.2,2.2].forEach(z=>[1.1,2.45,3.8].forEach(y=>beam(g,0,y,z,7.0)));
 }
@@ -269,7 +271,7 @@ function shell(s:THREE.Scene) {
   box(s,M.yellow,0,.015,-9,3.2,.03,142);
   for(let z=55;z>=-73;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
-export default function WarehouseScene({onZoneChange,focusHotspot,reduced}:Props) {
+export default function WarehouseScene({onZoneChange,focusHotspot,reduced,compactMode}:Props) {
   const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);const reducedMotion=useRef(reduced);const queueRef=useRef<()=>void>(()=>{});callback.current=onZoneChange;
   const focusRef=useRef(focusHotspot);focusRef.current=focusHotspot;
   useEffect(()=>{reducedMotion.current=reduced;},[reduced]);
@@ -282,7 +284,7 @@ export default function WarehouseScene({onZoneChange,focusHotspot,reduced}:Props
     const camera=new THREE.PerspectiveCamera(isMobile()?52:43,root.clientWidth/root.clientHeight,.1,220);camera.position.set(0,14,isMobile()?64:58);
     scene.add(new THREE.HemisphereLight(0xf5f7f5,0x52656b,isMobile()?1.7:2.0));const sun=new THREE.DirectionalLight(0xffe6c6,isMobile()?2.55:3.0);sun.position.set(-18,30,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
     const fill=new THREE.DirectionalLight(0xb8d2de,isMobile()?.78:1.0);fill.position.set(18,12,-35);scene.add(fill);shell(scene);
-    const builders=[conventional,compact,cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
+    const builders: Array<(group: THREE.Group) => void>=[conventional,(group)=>compact(group,compactMode),cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
     const marker=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,10,32),M.yellow);marker.rotation.x=Math.PI/2;marker.visible=false;marker.castShadow=true;scene.add(marker);
     builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);
       // Delimitación visual de cada sector y su zona de trabajo.
@@ -304,6 +306,6 @@ export default function WarehouseScene({onZoneChange,focusHotspot,reduced}:Props
     const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=isMobile()?52:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
     const lost=(e:Event)=>{e.preventDefault();root.dataset.webgl="lost";};renderer.domElement.addEventListener("webglcontextlost",lost);
     return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});renderer.dispose();renderer.domElement.remove();};
-  },[]);
+  },[compactMode]);
   return <div className="scene" ref={host} aria-label="Showroom tridimensional de once sistemas de almacenaje"><div className="scene-hint">SHOWROOM LOGÍSTICO · MODELO 3D</div><div className="webgl-fallback"><strong>Vista 3D no disponible</strong><p>El recorrido sigue disponible mediante las once fichas de sistemas de almacenaje.</p></div></div>;
 }
