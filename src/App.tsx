@@ -7,14 +7,51 @@ const WarehouseScene = lazy(() => import("./experience/WarehouseScene"));
 const technicalViews = [
   ["Planta", "Distribución de zonas, pasillos, accesos y circulación."],
   ["Alzado", "Niveles, bastidores, largueros y relación vertical."],
-  ["Perspectiva", "Lectura espacial de estructura, carga y operación."],
+  ["Perfil", "Profundidad, arriostramiento, apoyos y holguras conceptuales."],
 ] as const;
+
+type TechnicalView = "plant" | "elevation" | "profile";
+
+function TechnicalLayer({ system, view, onViewChange }: { system: typeof storageSystems[number]; view: TechnicalView; onViewChange: (view: TechnicalView) => void }) {
+  const labels: Record<TechnicalView, string> = { plant: "PLANTA", elevation: "ALZADO", profile: "PERFIL" };
+  return <section className="technical-layer" aria-labelledby="technical-layer-title">
+    <div className="technical-layer-head">
+      <div><p className="eyebrow">CAPA TÉCNICA · {system.number}</p><h2 id="technical-layer-title">{system.name}</h2><p>Esquema conceptual de representación. No está a escala ni sustituye un plano de proyecto.</p></div>
+      <div className="technical-tabs" role="tablist" aria-label="Vistas técnicas">
+        {(Object.keys(labels) as TechnicalView[]).map((key) => <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => onViewChange(key)}>{labels[key]}</button>)}
+      </div>
+    </div>
+    <div className="technical-layer-body">
+      <svg className="technical-svg" viewBox="0 0 720 280" role="img" aria-label={`${labels[view]} conceptual de ${system.name}`}>
+        <rect x="12" y="12" width="696" height="256" fill="none" stroke="currentColor" strokeOpacity=".25" />
+        {view === "plant" && <>
+          <g stroke="currentColor" strokeOpacity=".7" fill="none"><rect x="80" y="70" width="230" height="130" /><rect x="410" y="70" width="230" height="130" /><path d="M40 235H680M350 38V240" strokeDasharray="8 6" /></g>
+          {[95,130,165,200].map((x) => <line key={x} x1={x} y1="82" x2={x} y2="188" stroke="currentColor" strokeOpacity=".45" />)}
+          {[425,460,495,530,565,600].map((x) => <line key={x} x1={x} y1="82" x2={x} y2="188" stroke="currentColor" strokeOpacity=".45" />)}
+          <path d="M35 235H335M385 235H685" stroke="#ef7138" strokeWidth="4" /><text x="360" y="255" textAnchor="middle">PASILLO / CIRCULACIÓN CONCEPTUAL</text>
+        </>}
+        {view === "elevation" && <>
+          {[110,260,410,560].map((x) => <g key={x} stroke="currentColor" strokeWidth="3"><line x1={x} y1="220" x2={x} y2="52" /><line x1={x+55} y1="220" x2={x+55} y2="52" /></g>)}
+          {[85,125,165,205].map((y) => <line key={y} x1="100" y1={y} x2="615" y2={y} stroke="#ef7138" strokeWidth="4" />)}
+          <path d="M100 225H615" stroke="currentColor" strokeWidth="3" /><path d="M120 205L245 85M285 205L410 85M450 205L575 85" stroke="currentColor" strokeOpacity=".55" />
+          <text x="360" y="250" textAnchor="middle">NIVELES · ARRIOSTRAMIENTO · APOYOS</text>
+        </>}
+        {view === "profile" && <>
+          <path d="M120 220V70M120 220H600M600 220V90" stroke="currentColor" strokeWidth="3" fill="none" /><path d="M120 90H600M120 145H600" stroke="#ef7138" strokeWidth="4" /><path d="M140 200L270 105M300 200L430 105M460 200L570 105" stroke="currentColor" strokeOpacity=".55" /><path d="M120 235H600" stroke="currentColor" strokeOpacity=".45" strokeDasharray="8 6" /><text x="360" y="255" textAnchor="middle">PROFUNDIDAD · APOYO · HOLGURA OPERATIVA</text>
+        </>}
+        <text x="28" y="34" className="technical-svg-label">{labels[view]} · {system.shortName.toUpperCase()}</text>
+      </svg>
+      <div className="technical-specs"><h3>Elementos a comprobar</h3><ul>{system.components.map((component) => <li key={component}>{component}</li>)}</ul><p>Las cotas, tolerancias, deformaciones y anclajes definitivos deben proceder de la documentación controlada de la instalación.</p></div>
+    </div>
+  </section>;
+}
 
 export default function App() {
   const [activeId, setActiveId] = useState<StorageSystemId>("conventional");
   const [selected, setSelected] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
   const [started, setStarted] = useState(false);
+  const [technicalView, setTechnicalView] = useState<TechnicalView>("plant");
   const navRef = useRef<HTMLElement>(null);
   const active = useMemo(() => storageSystems.find((s) => s.id === activeId)!, [activeId]);
   const hotspot = active.hotspots.find((h) => h.id === selected);
@@ -74,7 +111,7 @@ export default function App() {
       </section>
 
       <div className="zone-copy" aria-live="polite">
-        <p className="eyebrow">ZONA {active.number} / 07</p>
+        <p className="eyebrow">ZONA {active.number} / {String(storageSystems.length).padStart(2, "0")}</p>
         <h2>{active.name}</h2>
         <p>{active.summary}</p>
         <button className="text-button" type="button" onClick={() => setSelected(active.hotspots[0].id)} aria-expanded={Boolean(hotspot)}>
@@ -143,6 +180,8 @@ export default function App() {
           <p className="reference-note">Referencias orientativas del manual: UNE-EN 15878 · EN 15512 · EN 15620 · EN 15635. Este showroom no sustituye planos, cálculo ni documentación controlada del proyecto.</p>
         </div>
       </section>
+
+      <TechnicalLayer system={active} view={technicalView} onViewChange={setTechnicalView} />
 
       <footer><span>GSA · GESTIÓN DE SISTEMAS DE ALMACENAJE</span><span>GEOMETRÍA ILUSTRATIVA · NO ES UN PROYECTO TÉCNICO</span></footer>
     </main>
