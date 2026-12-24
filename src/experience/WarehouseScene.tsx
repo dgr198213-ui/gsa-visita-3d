@@ -177,7 +177,7 @@ function mezzanine(g:THREE.Group) {
         overlaps(z-.28,z+.28,L.stairOpening.minZ,L.stairOpening.maxZ);
       const transferHole = overlaps(x-.28,x+.28,L.transferOpening.minX,L.transferOpening.maxX) &&
         overlaps(z-.28,z+.28,L.transferOpening.minZ,L.transferOpening.maxZ);
-      if(!stairHole && !transferHole) box(g,M.zinc,x,deckY,z,.56,.16,.56);
+      if(!stairHole && !transferHole) box(g,M.zinc,x,deckY-.08,z,.56,.16,.56);
     }
   }
 
