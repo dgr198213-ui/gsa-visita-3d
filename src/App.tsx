@@ -117,7 +117,7 @@ export default function App() {
       </header>
 
       <Suspense fallback={<div className="scene scene-loading" aria-label="Cargando showroom tridimensional"><div className="scene-hint">CARGANDO SHOWROOM · 3D</div></div>}>
-        <WarehouseScene onZoneChange={setActiveId} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
+        <WarehouseScene onZoneChange={setActiveId} onHotspotSelect={(systemId, hotspotId) => { setActiveId(systemId); setSelected(hotspotId); const index = storageSystems.findIndex((s) => s.id === systemId); window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" }); }} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
       </Suspense>
 
       <section className="intro" id="inicio">
