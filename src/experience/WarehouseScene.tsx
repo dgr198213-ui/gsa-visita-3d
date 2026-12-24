@@ -190,7 +190,7 @@ function automated(g:THREE.Group) {
   rackX.forEach(x=>{[1.25,2.8,4.35,5.9,7.45].forEach(y=>beamZ(g,x,y,0,6.0));diagonalBay(g,x,-2.2,0,.45,3.0);diagonalBay(g,x,0,2.2,3.0,5.8);});
   box(g,M.dark,0,.12,0,.18,.16,6.5);box(g,M.dark,0,8.35,0,.18,.16,6.5);
   // Transelevador centrado en la calle, con carro extractor y paleta capturada.
-  box(g,M.orange,0,4.0,0,.22,7.6,.24);box(g,M.zinc,-.78,3.55,0,1.55,.28,.7);box(g,M.dark,-1.48,3.55,0,.7,.12,.12);palletLoad(g,-1.35,3.55,0,1);
+  box(g,M.orange,0,4.0,0,.22,7.6,.24);box(g,M.zinc,-.78,3.05,0,1.55,.28,.7);box(g,M.dark,-1.48,3.05,0,.7,.12,.12);palletLoad(g,-1.35,3.05,0,1);
   for(let i=0;i<12;i++)roller(g,-4.0+i*.72,.55,3.8,1.1,.055);box(g,M.orange,0,.48,3.8,8.2,.12,.18);box(g,M.yellow,0,.08,3.8,8.5,.08,.28);
   [-4.0,4.0].forEach(x=>box(g,M.yellow,x,4.2,0,.08,8.2,.08));
 }
