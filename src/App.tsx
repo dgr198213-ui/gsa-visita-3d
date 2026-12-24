@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Layers3, MapPin, X } from "lucide-react";
-import WarehouseScene from "./experience/WarehouseScene";
 import { storageSystems, type StorageSystemId } from "./data/storageSystems";
+
+const WarehouseScene = lazy(() => import("./experience/WarehouseScene"));
 
 const technicalViews = [
   ["Planta", "Distribución de zonas, pasillos, accesos y circulación."],
@@ -59,7 +60,9 @@ export default function App() {
         <div className="top-meta">SHOWROOM TÉCNICO · 3D</div>
       </header>
 
-      <WarehouseScene onZoneChange={setActiveId} reduced={reduced} />
+      <Suspense fallback={<div className="scene scene-loading" aria-label="Cargando showroom tridimensional"><div className="scene-hint">CARGANDO SHOWROOM · 3D</div></div>}>
+        <WarehouseScene onZoneChange={setActiveId} reduced={reduced} />
+      </Suspense>
 
       <section className="intro" id="inicio">
         <p className="eyebrow">GESTIÓN DE SISTEMAS DE ALMACENAJE</p>
