@@ -16,6 +16,7 @@
    - Se añaden largueros, doble pasamanos inclinado y montantes.
    - La escalera desembarca en una zona diferenciada del hueco de transferencia.
    - Se elimina la lectura de rampa lisa que tenía el modelo anterior.
+- La relación entre desarrollo horizontal y desnivel produce una inclinación visual aproximada de 37,7°; es una decisión gráfica, no un criterio de dimensionamiento.
 
 3. **Protecciones**
    - Barandilla perimetral con pasamanos superior y travesaño intermedio.
