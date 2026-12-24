@@ -16,7 +16,7 @@ export default function App(){
  const move=(delta:number)=>{const i=storageSystems.findIndex(s=>s.id===activeId);choose(storageSystems[(i+delta+7)%7].id);};
  return <main className={started?"journey is-scrolling":"journey"} id="visit-scroll">
   <header className="topbar"><a className="brand" href="#inicio" aria-label="GSA Visita 3D inicio"><strong>GSA<span>.</span></strong><i/><span>INGENIERÍA DE ALMACENAJE</span></a><div className="top-meta">SHOWROOM TÉCNICO · 3D</div></header>
-  <WarehouseScene onZoneChange={setActiveId} onHotspot={setSelected} reduced={reduced}/>
+  <WarehouseScene onZoneChange={setActiveId} reduced={reduced}/>
   <section className="intro" id="inicio"><p className="eyebrow">GESTIÓN DE SISTEMAS DE ALMACENAJE</p><h1>El espacio.<br/><em>Mejor organizado.</em></h1><p>Explora los principales sistemas de almacenaje en una nave logística interactiva.</p><button className="start" onClick={()=>choose("conventional")}>COMENZAR RECORRIDO <ArrowDown size={16}/></button></section>
   <div className="zone-copy"><p className="eyebrow">ZONA {active.number} / 07</p><h2>{active.name}</h2><p>{active.summary}</p><button className="text-button" onClick={()=>setSelected(active.hotspots[0].id)}>EXPLORAR COMPONENTES <ArrowUpRight size={15}/></button></div>
   <nav className="zone-nav" aria-label="Sistemas de almacenaje">{storageSystems.map(s=><button key={s.id} className={s.id===activeId?"active":""} onClick={()=>choose(s.id)} aria-current={s.id===activeId?"step":undefined}><small>{s.number}</small><span>{s.shortName}</span></button>)}</nav>
