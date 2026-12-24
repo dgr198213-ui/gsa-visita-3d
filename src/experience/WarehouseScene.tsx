@@ -19,7 +19,7 @@ export default function WarehouseScene({onZoneChange,onHotspot,reduced}:Props){
  add(scene,floorMat,0,-.3,0,38,.5,58);
  const shell=new THREE.Group();scene.add(shell);add(shell,mats[0],0,7,-28,38,14,.35);add(shell,mats[0],-19,7,0,.35,56,14);add(shell,mats[0],19,7,0,.35,56,14);
  for(let x=-17;x<=17;x+=5.5){add(shell,mats[0],x,7,27,.4,14,.5);add(shell,mats[0],x,13.8,0,.18,.18,56);}
- storageSystems.forEach((system,i)=>{const g=new THREE.Group();g.position.set((i%2===0?-1:1)*9,0,-20+Math.floor(i/2)*12);scene.add(g);const mat=mats[i];const bays=i===2?3:4;
+ storageSystems.forEach((_,i)=>{const g=new THREE.Group();g.position.set((i%2===0?-1:1)*9,0,-20+Math.floor(i/2)*12);scene.add(g);const mat=mats[i];const bays=i===2?3:4;
   for(let b=0;b<bays;b++){const x=b*1.25;
    if(i===1){add(g,mat,x,2,0,.16,4,.16);for(const z of [-.7,.7])add(g,mat,x+.7,1.3,z,.12,2.6,.12);for(const y of [1,2.1,3.2])add(g,mats[1],x+.7,y,0,1.4,.1,2.1);}
    else if(i===2){add(g,mat,x,2,0,.18,4,.2);for(let y=1;y<=3;y++)add(g,mats[1],x+.8,y,0,1.6,.12,.55);}
