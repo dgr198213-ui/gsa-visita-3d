@@ -57,6 +57,13 @@ function beam(p:THREE.Object3D,x:number,y:number,z:number,length:number) {
     for(let n=0;n<3;n++) box(p,M.dark,x+dx,y-.07+n*.045,z+.044,.018,.018,.009);
   });
 }
+function beamZ(p:THREE.Object3D,x:number,y:number,z:number,length:number) {
+  box(p,M.orange,x,y,z,.075,.105,length);
+  [-length/2+.055,length/2-.055].forEach(dz=>{
+    box(p,M.orange,x,y-.02,z+dz,.08,.2,.11);
+    for(let n=0;n<3;n++) box(p,M.dark,x+.044,y-.07+n*.045,z+dz,.009,.018,.018);
+  });
+}
 function palletLoad(p:THREE.Object3D,x:number,y:number,z:number,variant=0) {
   const wood=variant%2?M.box2:M.wood;
   [-.42,0,.42].forEach(dx=>box(p,wood,x+dx,y+.055,z, .34,.11,.96));
@@ -87,6 +94,8 @@ function conventional(g:THREE.Group) {
     [-2.25,2.25].forEach(x=>palletLoad(g,x,y+.12,z,i+level));
     [-2.72,2.72].forEach(x=>box(g,M.yellow,x,y+.08,z,.035,.12,.05));
   }));
+  // Largueros superiores y cruces de bastidor visibles desde el frente del recorrido.
+  [-4,-1.33,1.33,4].forEach(z=>{beam(g,0,5.88,z,6.15);rackFrameBrace(g,z,5.72,6.02);});
 }
 function compact(g:THREE.Group, compactMode: "drive-in" | "drive-through" = "drive-through") {
   // Compactación: variante explícita Drive-Through, con dos frentes operativos.
@@ -94,6 +103,7 @@ function compact(g:THREE.Group, compactMode: "drive-in" | "drive-through" = "dri
   const supports=[-3.7,-1.25,1.25,3.7], lanes=[-2.5,0,2.5];
   supports.forEach(x=>[-2.35,2.35].forEach(z=>{upright(g,x,z,5.8);[.35,2.8,5.35].forEach(y=>box(g,M.zinc,x,y,z,.055,.055,.055));}));
   [-2.35,2.35].forEach(z=>{strut(g,new THREE.Vector3(-3.7,.35,z),new THREE.Vector3(3.7,2.8,z),M.zinc,.04);strut(g,new THREE.Vector3(3.7,2.8,z),new THREE.Vector3(-3.7,5.35,z),M.zinc,.04);});
+  [-2.35,2.35].forEach(z=>[.35,2.8,5.35].forEach(y=>beam(g,0,y,z,7.35)));
   lanes.forEach((x,lane)=>{
     [1.0,2.45,3.9].forEach((y,level)=>{
       [-.48,.48].forEach(dx=>{box(g,M.zinc,x+dx,y,0,.07,.09,4.6);box(g,M.dark,x+dx,y+.13,0,.13,.06,4.7);});
@@ -184,8 +194,9 @@ function automated(g:THREE.Group) {
 function mobile(g:THREE.Group) {
   // Bases móviles: cuatro carros separados, raíles bajo cada carro y una única calle central de trabajo.
   [-3,-1,1,3].forEach((x,row)=>{
-    box(g,M.blue,x,2.7,0,.26,5.4,1.55);box(g,M.dark,x,.16,0,1.7,.14,1.7);box(g,M.zinc,x,.035,0,1.9,.05,1.85);
-    [1.0,2.35,3.7,5.05].forEach((y,level)=>{box(g,M.orange,x,y,0,1.55,.09,1.5);palletLoad(g,x,y+.1,0,row+level);});
+    [-.62,.62].forEach(z=>upright(g,x,z,5.4));
+    box(g,M.dark,x,.16,0,1.7,.14,1.7);box(g,M.zinc,x,.035,0,1.9,.05,1.85);
+    [1.0,2.35,3.7,5.05].forEach((y,level)=>{beamZ(g,x,y,0,1.5);palletLoad(g,x,y+.1,0,row+level);});
   });
   // Los carros se desplazan longitudinalmente: los raíles deben ser continuos en X,
   // no repetirse en la misma coordenada mediante z+w*.0.
