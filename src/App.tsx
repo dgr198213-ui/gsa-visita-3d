@@ -92,7 +92,7 @@ export default function App() {
     <main className={started ? "journey is-scrolling" : "journey"} id="visit-scroll">
       <header className="topbar">
         <a className="brand" href="#inicio" aria-label="GSA Visita 3D inicio">
-          <strong>GSA<span>.</span></strong><i /><span>INGENIERÍA DE ALMACENAJE</span>
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo-gsa.png`} alt="GSA · Gestión de sistemas de almacenaje" />
         </a>
         <div className="top-meta">SHOWROOM TÉCNICO · 3D</div>
       </header>

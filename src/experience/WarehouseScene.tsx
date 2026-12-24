@@ -55,197 +55,128 @@ function palletLoad(p:THREE.Object3D,x:number,y:number,z:number,variant=0) {
 function diagonalBay(p:THREE.Object3D,x:number,z1:number,z2:number,y1:number,y2:number) {
   strut(p,new THREE.Vector3(x,y1,z1),new THREE.Vector3(x,y2,z2),M.zinc,.035);
 }
+function rackFrameBrace(p:THREE.Object3D,z:number,left:number,right:number) {
+  strut(p,new THREE.Vector3(-3.15,left,z),new THREE.Vector3(3.15,right,z),M.zinc,.04);
+  strut(p,new THREE.Vector3(3.15,left,z),new THREE.Vector3(-3.15,right,z),M.zinc,.04);
+}
 
 function conventional(g:THREE.Group) {
-  // Tres módulos de paletización: bastidores triangulados, largueros y unidades de carga.
+  // APR: bastidores en planos verticales, largueros entre puntales y cargas dentro del vano.
   const bays=[-2.65,0,2.65], frames=[-4,-1.33,1.33,4];
   frames.forEach((z)=>{
     upright(g,-3.15,z,6.1); upright(g,3.15,z,6.1);
-    diagonalBay(g,-3.15,z-.0,z+.88,.25,2.9); diagonalBay(g,-3.15,z+.88,z,2.9,5.75);
-    diagonalBay(g,3.15,z-.0,z+.88,.25,2.9); diagonalBay(g,3.15,z+.88,z,2.9,5.75);
-    box(g,M.zinc,0,5.95,z,6.3,.07,.07);
+    [0.28,2.85,5.7].forEach(y=>box(g,M.zinc,0,y,z,6.25,.055,.055));
+    rackFrameBrace(g,z,.35,2.75); rackFrameBrace(g,z,2.75,5.55);
+    [-3.15,3.15].forEach(x=>{box(g,M.yellow,x,.32,z,.22,.62,.22);box(g,M.dark,x,.68,z,.26,.06,.26);});
   });
-  [1.55,3.35,5.15].forEach((y,level)=>{
-    bays.forEach((z,i)=>{
-      beam(g,0,y,z,6.15);
-      [-2.25,2.25].forEach(x=>palletLoad(g,x,y+.12,z,i+level));
-    });
-  });
-  // Protectores de puntal y placas de identificación ilustrativas.
-  [-3.15,3.15].forEach(x=>[-4,-1.33,1.33,4].forEach(z=>{
-    box(g,M.yellow,x,.32,z,.22,.62,.22);
-    box(g,M.dark,x,.68,z,.26,.06,.26);
+  [1.55,3.35,5.15].forEach((y,level)=>bays.forEach((z,i)=>{
+    beam(g,0,y,z,6.15);
+    [-2.25,2.25].forEach(x=>palletLoad(g,x,y+.12,z,i+level));
+    [-2.72,2.72].forEach(x=>box(g,M.yellow,x,y+.08,z,.035,.12,.05));
   }));
 }
 function compact(g:THREE.Group) {
-  // Bloque drive-in con calles profundas; carriles de apoyo a ambos lados de cada palet.
-  const aisles=[-2.55,0,2.55];
-  [-3.7,-1.25,1.25,3.7].forEach(x=>[-2.35,2.35].forEach(z=>{
-    upright(g,x,z,5.8);
-    diagonalBay(g,x,z,z+.8,.3,2.8); diagonalBay(g,x,z+.8,z,2.8,5.5);
-  }));
-  aisles.forEach((x,lane)=>{
+  // Compactación: tres canales profundas entre cuatro líneas de bastidor, con carriles apoyados en consolas.
+  const supports=[-3.7,-1.25,1.25,3.7], lanes=[-2.5,0,2.5];
+  supports.forEach(x=>[-2.35,2.35].forEach(z=>{upright(g,x,z,5.8);[.35,2.8,5.35].forEach(y=>box(g,M.zinc,x,y,z,.055,.055,.055));}));
+  [-2.35,2.35].forEach(z=>{strut(g,new THREE.Vector3(-3.7,.35,z),new THREE.Vector3(3.7,2.8,z),M.zinc,.04);strut(g,new THREE.Vector3(3.7,2.8,z),new THREE.Vector3(-3.7,5.35,z),M.zinc,.04);});
+  lanes.forEach((x,lane)=>{
     [1.0,2.45,3.9].forEach((y,level)=>{
-      [-1.65,-.55,.55,1.65].forEach((z,depth)=>{
-        [-.48,.48].forEach(dx=>box(g,M.zinc,x+dx,y,z,.075,.09,1.0));
-        palletLoad(g,x,y+.08,z,lane+depth+level);
-      });
+      [-.48,.48].forEach(dx=>{box(g,M.zinc,x+dx,y,0,.07,.09,4.6);box(g,M.dark,x+dx,y+.13,0,.13,.06,4.7);});
+      [-1.65,-.55,.55,1.65].forEach((z,depth)=>palletLoad(g,x,y+.08,z,lane+depth+level));
     });
     box(g,M.yellow,x,.035,0,.09,.07,5.5);
+    box(g,M.orange,x,.28,-2.45,.16,.32,.16);box(g,M.orange,x,.28,2.45,.16,.32,.16);
   });
   [-3.7,3.7].forEach(x=>box(g,M.orange,x,.18,0,.16,.3,5.2));
 }
 function cantilever(g:THREE.Group) {
-  // Columnas en voladizo con bases extendidas, brazos y paquetes de material largo.
+  // Cantilever: columnas alineadas longitudinalmente; brazos transversales y haces de carga longitudinales.
   [-3,-1,1,3].forEach(x=>{
-    box(g,M.blue,x,2.9,0,.2,5.8,.22);
-    box(g,M.dark,x,.18,0,1.25,.22,1.05);
+    box(g,M.blue,x,2.9,0,.2,5.8,.22); box(g,M.dark,x,.18,0,1.25,.22,1.05);
     strut(g,new THREE.Vector3(x,.3,0),new THREE.Vector3(x,2.7,-.65),M.zinc,.07);
-    [-2.2,-1.1,0,1.1,2.2].forEach(z=>{
-      [-.0,.0].forEach(()=>box(g,M.orange,x,1.0,z,1.65,.13,.14));
-      box(g,M.orange,x,2.25,z,1.65,.13,.14);
-      box(g,M.orange,x,3.5,z,1.65,.13,.14);
-    });
+    [1.0,2.25,3.5].forEach(y=>[-2.2,-1.1,0,1.1,2.2].forEach(z=>{
+      box(g,M.orange,x,y,z,.14,.13,1.65); box(g,M.yellow,x,y+.18,z,.18,.06,.06);
+    }));
   });
-  // Perfiles, tubos y tableros representados como haces longitudinales.
-  for(let i=0;i<5;i++){
-    const z=-1.55+i*.72;
-    box(g,i%2?M.zinc:M.dark,0,1.12,z,7.4,.11,.12);
-    box(g,M.wood,0,2.37,z,7.4,.16,.18);
-    roller(g,0,3.62,z,7.4,.07);
-  }
-  [-3,-1,1,3].forEach(x=>box(g,M.yellow,x,.08,0,1.35,.08,1.15));
+  for(let i=0;i<5;i++){const z=-1.55+i*.72;box(g,i%2?M.zinc:M.dark,0,1.12,z,7.4,.11,.12);box(g,M.wood,0,2.37,z,7.4,.16,.18);roller(g,0,3.62,z,7.4,.07);}
+  [-3,-1,1,3].forEach(x=>{box(g,M.yellow,x,.08,0,1.35,.08,1.15);box(g,M.dark,x,.55,0,.28,.08,1.25);});
+  [-2,0,2].forEach(z=>{strut(g,new THREE.Vector3(-3,.45,z),new THREE.Vector3(-1,2.8,z),M.zinc,.045);strut(g,new THREE.Vector3(1,.45,z),new THREE.Vector3(3,2.8,z),M.zinc,.045);});
 }
 function dynamic(g:THREE.Group) {
-  // Canales FIFO inclinados: rodillos transversales, frenos y separador en descarga.
+  // Dinámica FIFO: canales inclinados, frenos diferenciados, separador de salida y doble frente operativo.
   [-3.3,-1.1,1.1,3.3].forEach(x=>[-2.1,2.1].forEach(z=>upright(g,x,z,4.7)));
   [-2.2,0,2.2].forEach((x,lane)=>{
-    for(let r=0;r<13;r++){
-      const z=-2.25+r*.36, y=2.1-r*.018;
-      roller(g,x,y,z,1.85,.055);
-    }
+    for(let r=0;r<13;r++){const z=-2.25+r*.36,y=2.1-r*.014;roller(g,x,y,z,1.85,.055);if(r%4===0)box(g,M.dark,x,y+.08,z,.25,.07,.12);}
     [-.92,.92].forEach(dx=>box(g,M.blue,x+dx,2.05,0,.055,.14,4.8));
-    box(g,M.orange,x,1.92,-2.25,1.95,.16,.16);
-    box(g,M.yellow,x,2.02,2.12,1.95,.2,.12);
-    palletLoad(g,x,2.2,1.45,lane);
+    box(g,M.orange,x,1.92,-2.25,1.95,.16,.16);box(g,M.yellow,x,2.02,2.12,1.95,.2,.12);
+    box(g,M.yellow,x,2.08,-2.05,.12,.18,.08);palletLoad(g,x,2.15,1.45,lane);palletLoad(g,x,2.0,.35,lane+1);
   });
-  // Bastidores y arriostramiento trasero.
-  [-3.3,3.3].forEach(x=>diagonalBay(g,x,-2.1,2.1,.3,4.4));
+  [-3.3,3.3].forEach(x=>{diagonalBay(g,x,-2.1,2.1,.35,4.35);box(g,M.yellow,x,.3,0,.28,.55,.28);});
 }
 function mezzanine(g:THREE.Group) {
-  // Entreplanta de estructura metálica con piso, escalera y protección perimetral.
-  [-3.2,3.2].forEach(x=>[-1.8,1.8].forEach(z=>{
-    box(g,M.blue,x,2.0,z,.2,4,.2);
-    box(g,M.dark,x,.12,z,.48,.18,.48);
-  }));
-  [-3.2,0,3.2].forEach(x=>box(g,M.blue,x,3.95,0,.22,.24,4.1));
-  [-3.2,3.2].forEach(z=>box(g,M.dark,0,3.95,z,6.6,.24,.22));
-  box(g,M.zinc,0,4.12,0,6.4,.16,3.8);
-  // Paneles de piso modulares.
-  for(let x=-2.8;x<=2.81;x+=.7) box(g,M.zinc,x,4.22,0,.66,.055,3.65);
-  // Barandilla con montantes, pasamanos y rodapié.
-  [-2.8,-1.4,0,1.4,2.8].forEach(x=>box(g,M.blue,x,4.78,-1.83,.055,1.05,.055));
-  box(g,M.orange,0,5.28,-1.83,6.0,.07,.07); box(g,M.orange,0,4.35,-1.83,6.0,.07,.07);
-  box(g,M.dark,0,4.3,-1.72,6.0,.15,.08);
-  // Escalera inclinada con peldaños y dos zancas.
-  strut(g,new THREE.Vector3(-2.2,.25,2.5),new THREE.Vector3(-2.2,4.1,-1.2),M.dark,.1);
-  strut(g,new THREE.Vector3(-1.0,.25,2.5),new THREE.Vector3(-1.0,4.1,-1.2),M.dark,.1);
-  for(let i=0;i<12;i++) box(g,M.zinc,-1.6,.35+i*.31,2.35-i*.3,1.25,.07,.34);
+  // Entreplanta: piso modular, protección en tres bordes, hueco de transferencia y escalera protegida.
+  [-3.2,3.2].forEach(x=>[-1.8,1.8].forEach(z=>{box(g,M.blue,x,2.0,z,.2,4,.2);box(g,M.dark,x,.12,z,.48,.18,.48);}));
+  [-3.2,0,3.2].forEach(x=>box(g,M.blue,x,3.95,0,.22,.24,4.1));[-3.2,3.2].forEach(z=>box(g,M.dark,0,3.95,z,6.6,.24,.22));box(g,M.zinc,0,4.12,0,6.4,.16,3.8);
+  for(let x=-2.8;x<=2.81;x+=.7)box(g,M.zinc,x,4.22,0,.66,.055,3.65);
+  [-2.8,-1.4,0,1.4,2.8].forEach(x=>box(g,M.blue,x,4.78,-1.83,.055,1.05,.055));box(g,M.orange,0,5.28,-1.83,6.0,.07,.07);box(g,M.orange,0,4.72,-1.83,6.0,.07,.07);box(g,M.dark,0,4.3,-1.72,6.0,.15,.08);
+  [-2.8,-1.4,0,1.4,2.8].forEach(x=>box(g,M.blue,x,4.78,1.83,.055,1.05,.055));box(g,M.orange,0,5.28,1.83,6.0,.07,.07);box(g,M.orange,0,4.72,1.83,6.0,.07,.07);
+  [-3.2,3.2].forEach(x=>box(g,M.orange,x,4.78,0,.07,1.05,3.6));box(g,M.yellow,2.35,4.9,-1.83,.8,.12,.08);
+  strut(g,new THREE.Vector3(-2.2,.25,2.5),new THREE.Vector3(-2.2,4.1,-1.2),M.dark,.1);strut(g,new THREE.Vector3(-1.0,.25,2.5),new THREE.Vector3(-1.0,4.1,-1.2),M.dark,.1);
+  for(let i=0;i<12;i++){box(g,M.zinc,-1.6,.35+i*.31,2.35-i*.3,1.25,.07,.34);box(g,M.orange,-2.25,.7+i*.31,2.05-i*.3,.06,.55,.06);box(g,M.orange,-.95,.7+i*.31,2.05-i*.3,.06,.55,.06);}
 }
 function picking(g:THREE.Group) {
-  // Estantería manual de media carga: montantes, largueros, paneles y cajas.
-  [-3.1,-1.05,1.05,3.1].forEach(x=>[-1,1].forEach(z=>{
-    upright(g,x,z,3.8);
-    diagonalBay(g,x,z,z+.55,.2,1.9); diagonalBay(g,x,z+.55,z,1.9,3.6);
-  }));
-  [.65,1.55,2.45,3.35].forEach((y,level)=>{
-    [-2.1,0,2.1].forEach(x=>{
-      beam(g,x,y,0,1.9);
-      box(g,M.zinc,x,y+.08,0,1.85,.055,1.85);
-      for(let b=0;b<3;b++){
-        const bx=x-.55+b*.55;
-        box(g,level%2?M.green:M.box,bx,y+.38,0,.46,.58,1.2);
-      }
-    });
-  });
-  box(g,M.dark,0,.08,2.2,7.8,.16,.45);
+  // Picking/media carga: cuatro niveles dentro de la coronación, cajas, divisores y protecciones.
+  [-3.1,-1.05,1.05,3.1].forEach(x=>[-1,1].forEach(z=>{upright(g,x,z,4.2);[.35,1.9,3.45].forEach(y=>box(g,M.zinc,x,y,z,.05,.05,.05));}));
+  [.65,1.55,2.45,3.35].forEach((y,level)=>[-2.1,0,2.1].forEach(x=>{beam(g,x,y,0,1.9);box(g,M.zinc,x,y+.08,0,1.85,.055,1.85);for(let b=0;b<3;b++){const bx=x-.55+b*.55;box(g,level%2?M.green:M.box,bx,y+.38,0,.46,.58,1.2);box(g,M.dark,bx,y+.38,-.62,.025,.58,.035);}}));
+  box(g,M.dark,0,.08,2.2,7.8,.16,.45);[-3.1,3.1].forEach(x=>box(g,M.yellow,x,.38,0,.3,.72,.3));
 }
 function automated(g:THREE.Group) {
-  // AS/RS de paletas: dos calles altas y mástil de transelevador con carro extractor.
-  [-3.2,-1.0,1.0,3.2].forEach(x=>{
-    [-1.25,1.25].forEach(z=>{
-      upright(g,x,z,8.5);
-      diagonalBay(g,x,z,z+.8,.3,4.2); diagonalBay(g,x,z+.8,z,4.2,8.2);
-    });
-    [1.25,2.8,4.35,5.9,7.45].forEach((y,level)=>{
-      [-1.25,1.25].forEach(z=>{
-        beam(g,x,y,z,1.95);
-        palletLoad(g,x,y+.12,z,level);
-      });
-    });
-  });
-  // Carriles de guiado inferior/superior y transportadores de cabecera.
-  box(g,M.dark,0,.12,0,.18,.16,6.5); box(g,M.dark,0,8.35,0,.18,.16,6.5);
-  box(g,M.orange,0,4.0,0,.22,7.6,.24);
-  box(g,M.zinc,0,4.0,0,.78,.28,.7);
-  box(g,M.dark,0,4.0,.48,1.15,.12,.12);
-  for(let i=0;i<12;i++) roller(g,-4.0+i*.72,.55,3.8,1.1,.055);
-  box(g,M.orange,0,.48,3.8,8.2,.12,.18);
-  box(g,M.yellow,0,.08,3.8,8.5,.08,.28);
+  // AS/RS: dos alineaciones de rack enfrentadas a una calle central y transelevador vertical.
+  [-3.2,3.2].forEach(x=>[-2.2,0,2.2].forEach(z=>{upright(g,x,z,8.5);[.35,4.2,8.1].forEach(y=>box(g,M.zinc,x,y,z,.05,.05,.05));}));
+  [1.25,2.8,4.35,5.9,7.45].forEach((y,level)=>[-3.2,3.2].forEach(x=>[-1.1,1.1].forEach(z=>{beam(g,x,y,z,2.0);palletLoad(g,x,y+.12,z,level);})));
+  box(g,M.dark,0,.12,0,.18,.16,6.5);box(g,M.dark,0,8.35,0,.18,.16,6.5);
+  box(g,M.orange,0,4.0,0,.22,.24,7.6);box(g,M.zinc,0,4.0,0,.78,.28,.7);box(g,M.dark,0,4.0,.48,1.15,.12,.12);
+  for(let i=0;i<12;i++)roller(g,-4.0+i*.72,.55,3.8,1.1,.055);box(g,M.orange,0,.48,3.8,8.2,.12,.18);box(g,M.yellow,0,.08,3.8,8.5,.08,.28);
+  [-4.0,4.0].forEach(x=>box(g,M.yellow,x,4.2,0,.08,8.2,.08));
 }
 function mobile(g:THREE.Group) {
-  // Bloques de estantería sobre chasis y una única calle de acceso activa.
-  [-3.3,-1.8,1.8,3.3].forEach((x)=>{
-    box(g,M.blue,x,2.7,0,.28,5.4,1.65);
-    [1.0,2.35,3.7,5.05].forEach((y)=>box(g,M.orange,x,y,0,1.55,.09,1.5));
-    box(g,M.dark,x,.16,0,1.9,.14,1.9); box(g,M.zinc,x,.035,0,2.1,.05,2.05);
+  // Bases móviles: cuatro carros separados, raíles bajo cada carro y una única calle central de trabajo.
+  [-3,-1,1,3].forEach((x,row)=>{
+    box(g,M.blue,x,2.7,0,.26,5.4,1.55);box(g,M.dark,x,.16,0,1.7,.14,1.7);box(g,M.zinc,x,.035,0,1.9,.05,1.85);
+    [1.0,2.35,3.7,5.05].forEach((y,level)=>{box(g,M.orange,x,y,0,1.55,.09,1.5);palletLoad(g,x,y+.1,0,row+level);});
+    [-.62,.62].forEach(z=>{box(g,M.dark,x,.08,z,.12,.08,7.0);for(let w=-2.4;w<=2.41;w+=1.2)box(g,M.zinc,x,.12,z+w*.0,.22,.06,.14);});
   });
-  box(g,M.yellow,0,.018,0,1.25,.035,6.8);
-  box(g,M.orange,0,.2,0,1.1,.08,6.8);
-  [-.62,.62].forEach((x)=>box(g,M.zinc,x,.08,0,.06,.08,7.0));
-  box(g,M.yellow,0,1.0,-3.35,1.35,.12,.1); box(g,M.yellow,0,1.0,3.35,1.35,.12,.1);
+  box(g,M.yellow,0,.018,0,1.25,.035,6.8);box(g,M.orange,0,.2,0,1.1,.08,6.8);
+  [-.72,.72].forEach(x=>box(g,M.yellow,x,1.05,0,.06,1.05,6.8));
+  [-3.8,3.8].forEach(z=>box(g,M.yellow,0,1.9,z,7.9,.12,.06));
 }
 function shuttle(g:THREE.Group) {
-  // Canales profundos con carriles de rodadura y carro satélite visible.
-  [-3.3,-1.1,1.1,3.3].forEach((x)=>[-2.2,2.2].forEach((z)=>upright(g,x,z,5.2)));
+  // Pallet shuttle: carriles y paletas por nivel, carro satélite visible y frente de transferencia.
+  [-3.3,-1.1,1.1,3.3].forEach((x)=>[-2.2,2.2].forEach((z)=>{upright(g,x,z,5.2);diagonalBay(g,x,z,z+.65,.35,2.7);diagonalBay(g,x,z+.65,z,2.7,5.0);}));
   [-2.2,0,2.2].forEach((x,lane)=>{
-    [-1.55,1.55].forEach((z)=>box(g,M.zinc,x,1.15,z,.09,.12,4.1));
     [1.1,2.45,3.8].forEach((y,level)=>{
-      box(g,M.orange,x,y,0,2.9,.08,.08);
-      [-1.35,0,1.35].forEach((z,depth)=>palletLoad(g,x,y+.08,z,lane+level+depth));
+      [-1.35,0,1.35].forEach((z,depth)=>{box(g,M.zinc,x,y,z,.09,.12,1.85);palletLoad(g,x,y+.08,z,lane+level+depth);});
+      box(g,M.orange,x,y,0,2.8,.08,.08);box(g,M.yellow,x,y+.16,-2.05,2.8,.1,.1);box(g,M.yellow,x,y+.16,2.05,2.8,.1,.1);
     });
-    box(g,M.orange,x,.2,0,2.8,.12,.22); box(g,M.yellow,x,.12,-2.1,2.8,.1,.12);
+    box(g,M.dark,x,1.05,0,.65,.18,.9);box(g,M.orange,x,1.2,0,.5,.12,.7);[-.32,.32].forEach(z=>box(g,M.zinc,x,.98,z,.12,.08,.18));
   });
-  box(g,M.dark,0,1.0,-2.55,8.0,.12,.12);
+  box(g,M.dark,0,1.0,-2.55,8.0,.12,.12);box(g,M.yellow,0,.15,2.55,8.0,.12,.12);
 }
 function miniload(g:THREE.Group) {
-  // Estantería alta para cubetas, carro extractor y transportador de cabecera.
-  [-3.1,-1.05,1.05,3.1].forEach((x)=>[-1.3,1.3].forEach((z)=>{
-    upright(g,x,z,7.2);
-    [1.1,2.35,3.6,4.85,6.1].forEach((y)=>{
-      beam(g,x,y,z,1.85);
-      box(g,M.box,x,y+.28,z,.95,.42,1.05);
-    });
-  }));
-  box(g,M.orange,0,3.6,0,.22,7.0,.2);
-  box(g,M.zinc,0,3.6,0,.8,.18,.55);
-  for(let i=0;i<10;i++) roller(g,-3.5+i*.78,.45,3.5,.9,.05);
-  box(g,M.orange,0,.48,3.5,7.8,.12,.18); box(g,M.yellow,0,.08,3.5,8.2,.08,.25);
+  // Miniload: rack de cubetas, mástil vertical, carriles inferior/superior y estación P&D frontal.
+  [-3.1,-1.05,1.05,3.1].forEach(x=>[-1.3,1.3].forEach(z=>{upright(g,x,z,7.2);[1.1,2.35,3.6,4.85,6.1].forEach(y=>{beam(g,x,y,z,1.85);[-.28,.28].forEach(dx=>box(g,M.box,x+dx,y+.28,z,.42,.42,1.05));});}));
+  box(g,M.orange,0,3.65,0,.18,7.0,.18);box(g,M.zinc,0,3.65,0,.55,.12,.5);box(g,M.dark,0,.12,0,.18,.16,3.4);box(g,M.dark,0,7.05,0,.18,.16,3.4);
+  box(g,M.orange,0,.48,2.5,7.8,.12,.18);box(g,M.yellow,0,.08,2.5,8.2,.08,.25);for(let i=0;i<10;i++)roller(g,-3.5+i*.78,.45,2.5,.9,.05);
+  box(g,M.orange,0,.6,3.7,1.4,.12,1.0);box(g,M.yellow,0,.72,4.2,1.5,.08,.08);
 }
 function autoportant(g:THREE.Group) {
-  // Envolvente conceptual: racks, prolongadores, cubierta y fachadas.
-  [-3.2,-1.6,0,1.6,3.2].forEach((x)=>{
-    [-1.65,1.65].forEach((z)=>{
-      upright(g,x,z,9.2);
-      [1.3,2.8,4.3,5.8,7.3,8.6].forEach((y)=>beam(g,x,y,z,1.95));
-    });
-  });
-  box(g,M.dark,0,9.25,0,8.2,.22,4.2);
-  box(g,M.glass,0,5.0,-2.35,8.0,8.0,.08);
-  box(g,M.glass,-4.15,5.0,0,.08,8.0,4.8);
-  strut(g,new THREE.Vector3(-4,8.9,0),new THREE.Vector3(0,10.4,0),M.zinc,.1);
-  strut(g,new THREE.Vector3(0,10.4,0),new THREE.Vector3(4,8.9,0),M.zinc,.1);
-  box(g,M.yellow,0,.03,0,8.8,.06,4.8);
+  // Autoportante: envolvente conceptual completa, pórticos repetidos y cargas dentro de vanos.
+  const xs=[-3.2,-1.6,0,1.6,3.2],zs=[-1.65,1.65];
+  xs.forEach(x=>zs.forEach(z=>{upright(g,x,z,9.2);[.35,4.7,8.9].forEach(y=>box(g,M.zinc,x,y,z,.05,.05,.05));strut(g,new THREE.Vector3(x,.35,z),new THREE.Vector3(x,4.5,z+(z<0?.55:-.55)),M.zinc,.04);}));
+  [1.3,2.8,4.3,5.8,7.3,8.6].forEach((y,level)=>xs.slice(0,-1).forEach((x,i)=>[-1.65,1.65].forEach(z=>{beam(g,x+.8,y,z,1.5);if(y<8)palletLoad(g,x+.8,y+.1,z,i+level);})));
+  box(g,M.dark,0,9.25,0,8.2,.22,4.2);box(g,M.glass,0,5.0,-2.35,8.0,8.0,.08);box(g,M.glass,0,5.0,2.35,8.0,8.0,.08);box(g,M.glass,-4.15,5.0,0,.08,8.0,4.8);box(g,M.glass,4.15,5.0,0,.08,8.0,4.8);
+  [-3.2,0,3.2].forEach(x=>strut(g,new THREE.Vector3(x,8.9,-1.65),new THREE.Vector3(x,8.9,1.65),M.zinc,.08));box(g,M.yellow,0,.03,0,8.8,.06,4.8);[-4.3,4.3].forEach(x=>box(g,M.yellow,x,3.7,0,.08,7.4,.08));
 }
 function shell(s:THREE.Scene) {
   box(s,M.floor,0,-.28,-9,52,.55,150);
@@ -261,11 +192,11 @@ export default function WarehouseScene({onZoneChange,reduced}:Props) {
   useEffect(()=>{
     const root=host.current;if(!root)return;let renderer:THREE.WebGLRenderer;
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});}catch{root.dataset.webgl="unavailable";return;}
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));renderer.setSize(root.clientWidth,root.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
-    const scene=new THREE.Scene();scene.background=new THREE.Color(0xe8ece9);scene.fog=new THREE.Fog(0xe8ece9,65,125);
-    const isMobile=()=>root.clientWidth<850;const camera=new THREE.PerspectiveCamera(isMobile()?58:43,root.clientWidth/root.clientHeight,.1,220);camera.position.set(0,14,isMobile()?64:58);
-    scene.add(new THREE.HemisphereLight(0xf5f7f5,0x68777a,2.15));const sun=new THREE.DirectionalLight(0xffe6c6,3.2);sun.position.set(-18,30,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
-    const fill=new THREE.DirectionalLight(0xc8e0ee,1.15);fill.position.set(18,12,-35);scene.add(fill);shell(scene);
+    const isMobile=()=>root.clientWidth<850;renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));renderer.setSize(root.clientWidth,root.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=isMobile()?.94:1.02;root.appendChild(renderer.domElement);
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6e2);scene.fog=new THREE.Fog(0xdfe6e2,58,118);
+    const camera=new THREE.PerspectiveCamera(isMobile()?52:43,root.clientWidth/root.clientHeight,.1,220);camera.position.set(0,14,isMobile()?64:58);
+    scene.add(new THREE.HemisphereLight(0xf5f7f5,0x52656b,isMobile()?1.7:2.0));const sun=new THREE.DirectionalLight(0xffe6c6,isMobile()?2.55:3.0);sun.position.set(-18,30,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
+    const fill=new THREE.DirectionalLight(0xb8d2de,isMobile()?.78:1.0);fill.position.set(18,12,-35);scene.add(fill);shell(scene);
     const builders=[conventional,compact,cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
     builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);
       // Delimitación visual de cada sector y su zona de trabajo.
@@ -275,12 +206,15 @@ export default function WarehouseScene({onZoneChange,reduced}:Props) {
     });
     // Cada parada centra la cámara en el sistema correspondiente; antes los objetivos
     // estaban desplazados respecto a varias zonas y la vista acababa mostrando suelo vacío.
-    const cameraPoints=[[0,14,68],...zs.map((z,i)=>[xs[i],9.3,z+10] as [number,number,number])];
+    const cameraPoints=[[0,14,68],...zs.map((z,i)=>{
+      const closeX=isMobile()?(xs[i]===0?0:xs[i]+(xs[i]>0?-5:5)):xs[i];
+      return [closeX,isMobile()?6.6:9.3,z+(isMobile()?7:10)] as [number,number,number];
+    })];
     const targetPoints=[[0,2.5,48],...zs.map((z,i)=>[xs[i],3.1,z] as [number,number,number])];
     const path=new THREE.CatmullRomCurve3(cameraPoints.map(p=>new THREE.Vector3(p[0],p[1]+(isMobile()?0.8:0),p[2]))),aim=new THREE.CatmullRomCurve3(targetPoints.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
     const zoneCount=storageSystems.length;let progress=0,raf=0;const render=()=>{raf=0;const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;camera.position.copy(path.getPoint(p));camera.lookAt(aim.getPoint(p));renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
     const state={p:0};const tween=gsap.to(state,{p:1,ease:"none",onUpdate:()=>{progress=state.p;queue();callback.current(storageSystems[Math.min(zoneCount-1,Math.floor(progress*zoneCount))].id);},scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
-    const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=isMobile()?58:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
+    const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=isMobile()?52:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
     const lost=(e:Event)=>{e.preventDefault();root.dataset.webgl="lost";};renderer.domElement.addEventListener("webglcontextlost",lost);
     return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});renderer.dispose();renderer.domElement.remove();};
   },[]);
