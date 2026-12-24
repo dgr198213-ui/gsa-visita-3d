@@ -30,7 +30,7 @@ export default function WarehouseScene({onZoneChange,onHotspot,reduced}:Props){
    else{add(g,mat,x,2,0,.12,4,.12);for(const y of [1.3,2.6,3.8])add(g,mat,x+.55,y,0,1.1,.14,1.4);}
   }
  });
- const aisle=add(scene,aisleMat,0,.01,0,2,.03,54);aisle.receiveShadow=false;
+ add(scene,aisleMat,0,.01,0,2,.03,54).receiveShadow=false;
  const positions:[number,number,number][]=[[-16,11,30],[-12,10,17],[16,9,7],[-13,9,-5],[13,10,-16],[-13,9,-26],[4,10,-34]];
  const targets:[number,number,number][]=[[-5,2,18],[-8,2,7],[9,2,0],[-8,2,-7],[9,3,-16],[-8,2,-23],[5,4,-28]];
  const curve=new THREE.CatmullRomCurve3(positions.map(p=>new THREE.Vector3(...p)));const targetCurve=new THREE.CatmullRomCurve3(targets.map(p=>new THREE.Vector3(...p)));
