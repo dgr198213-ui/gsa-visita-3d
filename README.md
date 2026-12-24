@@ -26,8 +26,12 @@ npm run build
 ## Sistemas incluidos
 Convencional, compactación (drive-in / drive-through), cantilever, dinámica, entreplantas, picking y automatizada (transelevador, miniload y shuttle).
 
-## Publicación
-Puede desplegarse como aplicación estática mediante Vercel o GitHub Pages después de configurar la ruta base de Vite para el destino elegido.
+## Publicación en GitHub Pages
+El workflow `.github/workflows/deploy-pages.yml` compila y publica automáticamente al actualizar `main`. La URL prevista es:
+
+`https://dgr198213-ui.github.io/gsa-visita-3d/`
+
+La primera publicación requiere habilitar GitHub Pages con **Source: GitHub Actions** en Settings → Pages. El despliegue no se ejecutará desde la rama de trabajo; primero habrá que integrar el PR en `main`.
 
 ## Límites de uso
 La geometría y los textos son ilustrativos. No son planos de fabricación, cálculos estructurales, tablas de carga, validaciones técnicas ni declaraciones de conformidad normativa de GSA. Cualquier diseño real requiere datos de proyecto y validación técnica específica.
