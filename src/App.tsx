@@ -57,6 +57,10 @@ export default function App() {
   const hotspot = active.hotspots.find((h) => h.id === selected);
 
   useEffect(() => {
+    setSelected(null);
+  }, [activeId]);
+
+  useEffect(() => {
     const onScroll = () => setStarted(window.scrollY > window.innerHeight * 0.65);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -98,7 +102,7 @@ export default function App() {
       </header>
 
       <Suspense fallback={<div className="scene scene-loading" aria-label="Cargando showroom tridimensional"><div className="scene-hint">CARGANDO SHOWROOM · 3D</div></div>}>
-        <WarehouseScene onZoneChange={setActiveId} reduced={reduced} />
+        <WarehouseScene onZoneChange={setActiveId} focusHotspot={selected} reduced={reduced} />
       </Suspense>
 
       <section className="intro" id="inicio">
@@ -114,9 +118,11 @@ export default function App() {
         <p className="eyebrow">ZONA {active.number} / {String(storageSystems.length).padStart(2, "0")}</p>
         <h2>{active.name}</h2>
         <p>{active.summary}</p>
-        <button className="text-button" type="button" onClick={() => setSelected(active.hotspots[0].id)} aria-expanded={Boolean(hotspot)}>
-          EXPLORAR COMPONENTES <ArrowUpRight size={15} />
-        </button>
+        <div className="hotspot-actions" aria-label="Componentes destacados del sistema">
+          {active.hotspots.map((item, index) => <button className="text-button" key={item.id} type="button" onClick={() => setSelected(item.id)} aria-expanded={selected === item.id}>
+            {index === 0 ? "EXPLORAR " : "VER "}{item.title.toUpperCase()} <ArrowUpRight size={15} />
+          </button>)}
+        </div>
       </div>
 
       <nav className="zone-nav" ref={navRef} aria-label="Sistemas de almacenaje">
@@ -146,6 +152,9 @@ export default function App() {
           <div className="panel-head">
             <span><Layers3 size={15} /> DETALLE DEL SISTEMA</span>
             <button type="button" onClick={() => setSelected(null)} aria-label="Cerrar detalle"><X /></button>
+          </div>
+          <div className="hotspot-tabs" role="tablist" aria-label="Componentes del sistema">
+            {active.hotspots.map((item) => <button key={item.id} type="button" role="tab" aria-selected={selected === item.id} className={selected === item.id ? "active" : ""} onClick={() => setSelected(item.id)}>{item.title}</button>)}
           </div>
           <h3 id="detail-title">{hotspot.title}</h3>
           <p>{hotspot.text}</p>
