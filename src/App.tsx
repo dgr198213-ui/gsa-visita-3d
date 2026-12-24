@@ -62,6 +62,7 @@ function TechnicalLayer({ system, view, onViewChange }: { system: typeof storage
 
 export default function App() {
   const [activeId, setActiveId] = useState<StorageSystemId>("conventional");
+  const [compactMode, setCompactMode] = useState<"drive-in" | "drive-through">("drive-through");
   const [selected, setSelected] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
   const [started, setStarted] = useState(false);
@@ -116,7 +117,7 @@ export default function App() {
       </header>
 
       <Suspense fallback={<div className="scene scene-loading" aria-label="Cargando showroom tridimensional"><div className="scene-hint">CARGANDO SHOWROOM · 3D</div></div>}>
-        <WarehouseScene onZoneChange={setActiveId} focusHotspot={selected} reduced={reduced} />
+        <WarehouseScene onZoneChange={setActiveId} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
       </Suspense>
 
       <section className="intro" id="inicio">
@@ -132,6 +133,10 @@ export default function App() {
         <p className="eyebrow">ZONA {active.number} / {String(storageSystems.length).padStart(2, "0")}</p>
         <h2>{active.name}</h2>
         <p>{active.summary}</p>
+        {activeId === "compact" && <div className="hotspot-actions" aria-label="Variante de compactación">
+          <button className="text-button" type="button" aria-pressed={compactMode === "drive-in"} onClick={() => setCompactMode("drive-in")}>DRIVE-IN · LIFO</button>
+          <button className="text-button" type="button" aria-pressed={compactMode === "drive-through"} onClick={() => setCompactMode("drive-through")}>DRIVE-THROUGH · DOS FRENTES</button>
+        </div>}
         <div className="hotspot-actions" aria-label="Componentes destacados del sistema">
           {active.hotspots.map((item, index) => <button className="text-button" key={item.id} type="button" onClick={() => setSelected(item.id)} aria-expanded={selected === item.id}>
             {index === 0 ? "EXPLORAR " : "VER "}{item.title.toUpperCase()} <ArrowUpRight size={15} />
