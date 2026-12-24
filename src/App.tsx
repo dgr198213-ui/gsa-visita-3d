@@ -8,12 +8,15 @@ const technicalViews = [
   ["Planta", "Distribución de zonas, pasillos, accesos y circulación."],
   ["Alzado", "Niveles, bastidores, largueros y relación vertical."],
   ["Perfil", "Profundidad, arriostramiento, apoyos y holguras conceptuales."],
+  ["Sección", "Corte conceptual de perfiles, uniones y apoyos."],
+  ["Detalle", "Conectores, placas base, anclajes y retenciones."],
+  ["Layout", "Recepción, almacenamiento, expedición y circulación."],
 ] as const;
 
-type TechnicalView = "plant" | "elevation" | "profile";
+type TechnicalView = "plant" | "elevation" | "profile" | "section" | "detail" | "layout";
 
 function TechnicalLayer({ system, view, onViewChange }: { system: typeof storageSystems[number]; view: TechnicalView; onViewChange: (view: TechnicalView) => void }) {
-  const labels: Record<TechnicalView, string> = { plant: "PLANTA", elevation: "ALZADO", profile: "PERFIL" };
+  const labels: Record<TechnicalView, string> = { plant: "PLANTA", elevation: "ALZADO", profile: "PERFIL", section: "SECCIÓN", detail: "DETALLE", layout: "LAYOUT" };
   return <section className="technical-layer" aria-labelledby="technical-layer-title">
     <div className="technical-layer-head">
       <div><p className="eyebrow">CAPA TÉCNICA · {system.number}</p><h2 id="technical-layer-title">{system.name}</h2><p>Esquema conceptual de representación. No está a escala ni sustituye un plano de proyecto.</p></div>
@@ -39,10 +42,21 @@ function TechnicalLayer({ system, view, onViewChange }: { system: typeof storage
         {view === "profile" && <>
           <path d="M120 220V70M120 220H600M600 220V90" stroke="currentColor" strokeWidth="3" fill="none" /><path d="M120 90H600M120 145H600" stroke="#ef7138" strokeWidth="4" /><path d="M140 200L270 105M300 200L430 105M460 200L570 105" stroke="currentColor" strokeOpacity=".55" /><path d="M120 235H600" stroke="currentColor" strokeOpacity=".45" strokeDasharray="8 6" /><text x="360" y="255" textAnchor="middle">PROFUNDIDAD · APOYO · HOLGURA OPERATIVA</text>
         </>}
+        {view === "section" && <>
+          <path d="M120 220V80H600V220M120 160H600" stroke="currentColor" strokeWidth="3" fill="none" /><path d="M180 220V80M240 220V80M480 220V80M540 220V80" stroke="#ef7138" strokeWidth="4" /><path d="M100 70H620M100 230H620" stroke="currentColor" strokeOpacity=".35" strokeDasharray="6 5" /><text x="360" y="252" textAnchor="middle">CORTE A–A · PERFIL · UNIÓN · APOYO</text>
+        </>}
+        {view === "detail" && <>
+          <circle cx="245" cy="135" r="48" fill="none" stroke="currentColor" strokeWidth="3" /><path d="M205 135H285M245 95V175M245 135L420 65M285 135L420 205" stroke="#ef7138" strokeWidth="4" fill="none" /><rect x="185" y="184" width="120" height="18" fill="none" stroke="currentColor" strokeWidth="3" /><path d="M205 202V220M285 202V220" stroke="currentColor" strokeWidth="3" /><text x="470" y="70">CONECTOR / SEGURO</text><text x="470" y="135">PLACA BASE</text><text x="470" y="200">ANCLAJE · POR DEFINIR</text>
+        </>}
+        {view === "layout" && <>
+          <rect x="70" y="62" width="580" height="165" fill="none" stroke="currentColor" strokeWidth="2" /><rect x="85" y="78" width="125" height="55" fill="none" stroke="#ef7138" strokeWidth="3" /><rect x="85" y="150" width="125" height="55" fill="none" stroke="#ef7138" strokeWidth="3" /><rect x="500" y="78" width="135" height="55" fill="none" stroke="#ef7138" strokeWidth="3" /><rect x="500" y="150" width="135" height="55" fill="none" stroke="#ef7138" strokeWidth="3" /><path d="M230 105H470M230 178H470M350 55V235" stroke="currentColor" strokeOpacity=".5" strokeDasharray="8 6" /><text x="148" y="109" textAnchor="middle">RECEPCIÓN</text><text x="148" y="181" textAnchor="middle">EXPEDICIÓN</text><text x="568" y="109" textAnchor="middle">ALMACENAMIENTO</text><text x="568" y="181" textAnchor="middle">SERVICIOS</text><text x="350" y="252" textAnchor="middle">CIRCULACIÓN · LAYOUT CONCEPTUAL</text>
+        </>}
+        <g className="technical-dimensions"><path d="M90 42H630M90 38V48M630 38V48" /><text x="360" y="35" textAnchor="middle">L · LONGITUD MODULAR · POR DEFINIR</text><path d="M55 70V220M50 70H60M50 220H60" /><text x="42" y="150" textAnchor="middle" transform="rotate(-90 42 150)">H · NIVEL / ALTURA · POR DEFINIR</text><path d="M640 238H680M640 233V243M680 233V243" /><text x="660" y="258" textAnchor="middle">G · HOLGURA · P/D</text></g>
         <text x="28" y="34" className="technical-svg-label">{labels[view]} · {system.shortName.toUpperCase()}</text>
       </svg>
-      <div className="technical-specs"><h3>Elementos a comprobar</h3><ul>{system.components.map((component) => <li key={component}>{component}</li>)}</ul><p>Las cotas, tolerancias, deformaciones y anclajes definitivos deben proceder de la documentación controlada de la instalación.</p></div>
+      <div className="technical-specs"><h3>Elementos a comprobar</h3><ul>{system.components.map((component) => <li key={component}>{component}</li>)}</ul><p>Las cotas, tolerancias, deformaciones y anclajes definitivos deben proceder de la documentación controlada de la instalación.</p><div className="drawing-meta"><span>ESCALA</span><strong>CONCEPTUAL · P/D</strong><span>PROYECCIÓN</span><strong>1.er DIEDRO · REFERENCIA</strong><span>DOCUMENTO</span><strong>GSA-{system.number} · REV. 00</strong></div><div className="title-block"><b>GSA · SISTEMAS DE ALMACENAJE</b><span>CAJETÍN CONCEPTUAL · NO PARA FABRICACIÓN</span></div></div>
     </div>
+    <div className="technical-records"><div><h3>BOM conceptual</h3><p>Lista preliminar de elementos; cantidades y referencias quedan pendientes del proyecto.</p><table><thead><tr><th>Elemento</th><th>Cantidad</th><th>Referencia</th></tr></thead><tbody>{system.components.map((component) => <tr key={component}><td>{component}</td><td>P/D</td><td>Por definir</td></tr>)}</tbody></table></div><div><h3>Placa de características</h3><p>Campos que deben validarse antes de fabricación, montaje y puesta en servicio.</p><dl className="characteristic-plate"><dt>Sistema</dt><dd>{system.shortName}</dd><dt>Unidad de carga</dt><dd>Por definir</dd><dt>Niveles / altura</dt><dd>Por definir</dd><dt>Carga admisible</dt><dd>Por cálculo controlado</dd><dt>Proyecto / revisión</dt><dd>GSA-{system.number} · Rev. 00</dd><dt>Validación</dt><dd>Pendiente de documentación técnica</dd></dl></div></div>
   </section>;
 }
 
@@ -181,7 +195,7 @@ export default function App() {
         <div className="technical-reading">
           <div>
             <p className="eyebrow">LECTURA DEL MODELO</p>
-            <h3>Una misma instalación, tres vistas</h3>
+            <h3>Una misma instalación, seis vistas documentales</h3>
           </div>
           <div className="view-grid">
             {technicalViews.map(([title, text]) => <div key={title}><strong>{title}</strong><span>{text}</span></div>)}
