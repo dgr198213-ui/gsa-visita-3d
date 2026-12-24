@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 gsap.registerPlugin(ScrollTrigger);
 
-type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspot: (id: string) => void; reduced: boolean };
+type Props = { onZoneChange: (id: StorageSystemId) => void; reduced: boolean };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: 0x31566a, metalness: .55, roughness: .4 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x243b49, metalness: .5, roughness: .45 }),
@@ -201,7 +201,7 @@ function shell(s:THREE.Scene) {
   box(s,M.yellow,0,.015,-3,3.2,.03,88);
   for(let z=31;z>=-39;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
-export default function WarehouseScene({onZoneChange,onHotspot,reduced}:Props) {
+export default function WarehouseScene({onZoneChange,reduced}:Props) {
   const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);callback.current=onZoneChange;
   useEffect(()=>{
     const root=host.current;if(!root)return;let renderer:THREE.WebGLRenderer;
