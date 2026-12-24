@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 gsap.registerPlugin(ScrollTrigger);
 
-type Props = { onZoneChange: (id: StorageSystemId) => void; focusHotspot: string | null; reduced: boolean };
+type Props = { onZoneChange: (id: StorageSystemId) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: 0x31566a, metalness: .55, roughness: .4 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x243b49, metalness: .5, roughness: .45 }),
@@ -271,7 +271,7 @@ function shell(s:THREE.Scene) {
   box(s,M.yellow,0,.015,-9,3.2,.03,142);
   for(let z=55;z>=-73;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
-export default function WarehouseScene({onZoneChange,focusHotspot,reduced}:Props) {
+export default function WarehouseScene({onZoneChange,focusHotspot,reduced,compactMode}:Props) {
   const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);const reducedMotion=useRef(reduced);const queueRef=useRef<()=>void>(()=>{});callback.current=onZoneChange;
   const focusRef=useRef(focusHotspot);focusRef.current=focusHotspot;
   useEffect(()=>{reducedMotion.current=reduced;},[reduced]);
@@ -284,7 +284,7 @@ export default function WarehouseScene({onZoneChange,focusHotspot,reduced}:Props
     const camera=new THREE.PerspectiveCamera(isMobile()?52:43,root.clientWidth/root.clientHeight,.1,220);camera.position.set(0,14,isMobile()?64:58);
     scene.add(new THREE.HemisphereLight(0xf5f7f5,0x52656b,isMobile()?1.7:2.0));const sun=new THREE.DirectionalLight(0xffe6c6,isMobile()?2.55:3.0);sun.position.set(-18,30,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
     const fill=new THREE.DirectionalLight(0xb8d2de,isMobile()?.78:1.0);fill.position.set(18,12,-35);scene.add(fill);shell(scene);
-    const builders=[conventional,compact,cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
+    const builders: Array<(group: THREE.Group) => void>=[conventional,(group)=>compact(group,compactMode),cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
     const marker=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,10,32),M.yellow);marker.rotation.x=Math.PI/2;marker.visible=false;marker.castShadow=true;scene.add(marker);
     builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);
       // Delimitación visual de cada sector y su zona de trabajo.
