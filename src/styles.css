@@ -18,3 +18,20 @@
 /* Documentación técnica conceptual: cotas, cajetín, BOM y placa */
 .technical-dimensions{fill:none;stroke:#9d1f2b;stroke-width:1}.technical-dimensions text{fill:#9d1f2b!important;font-size:8px}.drawing-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:18px;padding-top:15px;border-top:1px solid #17242b22;font:9px 'DM Mono',monospace}.drawing-meta span{color:#69777a}.drawing-meta strong{font-weight:500;color:#17242b}.title-block{display:flex;flex-direction:column;gap:5px;margin-top:18px;padding:11px;border:1px solid #17242b55;background:#e9ece9;font:9px 'DM Mono',monospace}.title-block span{color:#69777a;line-height:1.5}.technical-records{display:grid;grid-template-columns:1.25fr .75fr;gap:28px;margin-top:28px;padding-top:28px;border-top:1px solid #17242b22}.technical-records h3{font-size:16px;margin:0 0 8px}.technical-records p{font-size:11px;line-height:1.6;color:#69777a;margin:0 0 14px}.technical-records table{width:100%;border-collapse:collapse;font-size:11px}.technical-records th,.technical-records td{text-align:left;padding:9px 10px;border-bottom:1px solid #17242b22}.technical-records th{font:9px 'DM Mono',monospace;letter-spacing:.7px;color:#69777a;text-transform:uppercase}.technical-records td:nth-child(2){white-space:nowrap;color:#9d1f2b}.characteristic-plate{display:grid;grid-template-columns:1fr 1fr;margin:0;border:1px solid #17242b55;background:#f8f8f4;font-size:11px}.characteristic-plate dt,.characteristic-plate dd{margin:0;padding:9px;border-bottom:1px solid #17242b22}.characteristic-plate dt{font:9px 'DM Mono',monospace;color:#69777a}.characteristic-plate dd{border-left:1px solid #17242b22}.technical-tabs{max-width:100%;overflow-x:auto}.technical-tabs button{white-space:nowrap}
 @media(max-width:850px){.technical-records{grid-template-columns:1fr;gap:24px}.technical-records table{font-size:10px}.technical-records th,.technical-records td{padding:8px 6px}.drawing-meta{font-size:8px}.characteristic-plate{font-size:10px}}
+
+
+/* Ajustes de lectura y tactilidad para móviles en orientación vertical */
+@media(max-width:600px) and (orientation:portrait){
+  .scene canvas{pointer-events:auto}
+  .scene-hint{top:68px;right:4vw;font-size:7px;letter-spacing:1px}
+  .zone-copy{left:3vw;width:94%;bottom:calc(88px + env(safe-area-inset-bottom));max-height:132px;padding:8px 11px}
+  .zone-copy .eyebrow{font-size:8px;margin:2px 0}
+  .zone-copy h2{font-size:18px}
+  .zone-copy>p:not(.eyebrow){font-size:10px}
+  .zone-copy .hotspot-actions{gap:8px}
+  .zone-copy .text-button{font-size:7px;letter-spacing:.5px}
+  .zone-arrows{right:4vw;bottom:calc(230px + env(safe-area-inset-bottom))}
+  .zone-arrows button{width:34px;height:34px}
+  .detail-panel{right:3vw;bottom:calc(88px + env(safe-area-inset-bottom));width:94vw;max-height:55svh;padding:14px}
+  .zone-nav button{flex-basis:27vw;min-width:27vw}
+}
