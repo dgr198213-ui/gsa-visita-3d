@@ -6,10 +6,12 @@ import {storageSystems,type StorageSystemId} from "./data/storageSystems";
 export default function App(){
  const [activeId,setActiveId]=useState<StorageSystemId>("conventional");
  const [selected,setSelected]=useState<string|null>(null);
- const [reduced,setReduced]=useState(false);\n const [started,setStarted]=useState(false);
+ const [reduced,setReduced]=useState(false);
+ const [started,setStarted]=useState(false);
  const active=useMemo(()=>storageSystems.find(s=>s.id===activeId)!,[activeId]);
  const hotspot=active.hotspots.find(h=>h.id===selected);
- useEffect(()=>{const onScroll=()=>setStarted(window.scrollY>window.innerHeight*.65);onScroll();window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);\n useEffect(()=>{const media=matchMedia("(prefers-reduced-motion: reduce)");const update=()=>setReduced(media.matches);update();media.addEventListener("change",update);return()=>media.removeEventListener("change",update);},[]);
+ useEffect(()=>{const onScroll=()=>setStarted(window.scrollY>window.innerHeight*.65);onScroll();window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);
+ useEffect(()=>{const media=matchMedia("(prefers-reduced-motion: reduce)");const update=()=>setReduced(media.matches);update();media.addEventListener("change",update);return()=>media.removeEventListener("change",update);},[]);
  const choose=(id:StorageSystemId)=>{setSelected(null);setActiveId(id);const index=storageSystems.findIndex(s=>s.id===id);window.scrollTo({top:window.innerHeight*(index+1),behavior:reduced?"auto":"smooth"});};
  const move=(delta:number)=>{const i=storageSystems.findIndex(s=>s.id===activeId);choose(storageSystems[(i+delta+7)%7].id);};
  return <main className={started?"journey is-scrolling":"journey"} id="visit-scroll">
