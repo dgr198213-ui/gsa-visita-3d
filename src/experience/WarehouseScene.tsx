@@ -4,9 +4,10 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 import { mezzanineLayout } from "./mezzanineLayout";
+import { hotspotAnchors } from "./hotspotAnchors";
 gsap.registerPlugin(ScrollTrigger);
 
-type Props = { onZoneChange: (id: StorageSystemId) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
+type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: 0x31566a, metalness: .55, roughness: .4 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x243b49, metalness: .5, roughness: .45 }),
@@ -19,19 +20,6 @@ const M = {
   box2: new THREE.MeshStandardMaterial({ color: 0xd9c29d }),
   green: new THREE.MeshStandardMaterial({ color: 0x6f927b }),
   glass: new THREE.MeshStandardMaterial({ color: 0x91b6bd, metalness: .15, roughness: .25, transparent: true, opacity: .16, depthWrite: false }),
-};
-const hotspotTargets: Record<StorageSystemId, Record<string, [number, number, number]>> = {
-  conventional: { upright: [-3.15, 2.8, -4], beam: [0, 3.35, 0] },
-  compact: { lane: [0, 2.45, 0], rail: [0, 2.45, -.48] },
-  cantilever: { arm: [-1, 2.25, 0], base: [-1, .25, 0] },
-  dynamic: { rollers: [0, 2, 0], brake: [0, 2, -2.05] },
-  mobile: { rail: [-1, .08, .62], aisle: [0, 1.05, 0] },
-  shuttle: { shuttle: [0, 1.15, 0], channel: [0, 2.45, 1.35] },
-  mezzanine: { column: [-3.2, 2, -1.8], deck: [0, 4.22, 0] },
-  picking: { shelf: [0, 2.45, 0], bin: [0, 2.83, -.62] },
-  miniload: { crane: [0, 3.65, 0], station: [0, .72, 4.2] },
-  automated: { crane: [0, 4, 0], transfer: [0, .55, 3.8] },
-  autoportant: { envelope: [0, 9.25, 0], foundation: [0, .05, 0] },
 };
 const geo = new THREE.BoxGeometry(1, 1, 1);
 const cyl = new THREE.CylinderGeometry(.5, .5, 1, 12);
@@ -362,7 +350,7 @@ function shell(s:THREE.Scene) {
   box(s,M.yellow,0,.015,-9,3.2,.03,142);
   for(let z=55;z>=-73;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
-export default function WarehouseScene({onZoneChange,focusHotspot,reduced,compactMode}:Props) {
+export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspot,reduced,compactMode}:Props) {
   const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);const reducedMotion=useRef(reduced);const queueRef=useRef<()=>void>(()=>{});callback.current=onZoneChange;
   const focusRef=useRef(focusHotspot);focusRef.current=focusHotspot;
   useEffect(()=>{reducedMotion.current=reduced;},[reduced]);
@@ -377,7 +365,9 @@ export default function WarehouseScene({onZoneChange,focusHotspot,reduced,compac
     const fill=new THREE.DirectionalLight(0xb8d2de,isMobile()?.78:1.0);fill.position.set(18,12,-35);scene.add(fill);shell(scene);
     const builders: Array<(group: THREE.Group) => void>=[conventional,(group)=>compact(group,compactMode),cantilever,dynamic,mobile,shuttle,mezzanine,picking,miniload,automated,autoportant],zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72],xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
     const marker=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,10,32),M.yellow);marker.rotation.x=Math.PI/2;marker.visible=false;marker.castShadow=true;scene.add(marker);
+    const hotspotGeometry=new THREE.SphereGeometry(.38,12,8);const hotspotMaterial=new THREE.MeshBasicMaterial({color:0xef7138,transparent:true,opacity:.12,wireframe:true,depthWrite:false});const hotspotRingGeometry=new THREE.TorusGeometry(.22,.035,8,20);const hotspotRingMaterial=new THREE.MeshBasicMaterial({color:0xef7138,transparent:true,opacity:.95});const hotspotNodes:THREE.Mesh[]=[];
     builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);
+      for(const [hotspotId,position] of Object.entries(hotspotAnchors[storageSystems[i].id])){const node=new THREE.Mesh(hotspotGeometry,hotspotMaterial);node.position.set(x+position[0],position[1]+.2,z+position[2]);node.userData={systemId:storageSystems[i].id,hotspotId,zoneIndex:i};const ring=new THREE.Mesh(hotspotRingGeometry,hotspotRingMaterial);ring.rotation.x=Math.PI/2;node.add(ring);node.visible=false;scene.add(node);hotspotNodes.push(node);}
       // Delimitación visual de cada sector y su zona de trabajo.
       const w=i===10?13:12,d=11.2;
       box(scene,M.yellow,x,.018,z-d/2,w,.035,.07);box(scene,M.yellow,x,.018,z+d/2,w,.035,.07);
@@ -392,11 +382,11 @@ export default function WarehouseScene({onZoneChange,focusHotspot,reduced,compac
     })];
     const targetPoints=[[0,2.5,48],...zs.map((z,i)=>[xs[i],i===0?4.5:3.1,z] as [number,number,number])];
     const path=new THREE.CatmullRomCurve3(cameraPoints.map(p=>new THREE.Vector3(p[0],p[1]+(isMobile()?0.8:0),p[2]))),aim=new THREE.CatmullRomCurve3(targetPoints.map(p=>new THREE.Vector3(p[0],p[1],p[2])));const firstZoneCamera=new THREE.Vector3(...cameraPoints[1]),firstZoneTarget=new THREE.Vector3(...targetPoints[1]);
-    const zoneCount=storageSystems.length;let progress=0,raf=0;const render=()=>{raf=0;const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;const zoneIndex=Math.min(zoneCount-1,Math.floor(progress*zoneCount));const firstZoneLocked=zoneIndex===0&&progress>.015;camera.position.copy(firstZoneLocked?firstZoneCamera:path.getPoint(p));camera.lookAt(firstZoneLocked?firstZoneTarget:aim.getPoint(p));const system=storageSystems[zoneIndex];const target=focusRef.current?hotspotTargets[system.id][focusRef.current]:undefined;if(target){marker.visible=true;marker.position.set(xs[zoneIndex]+target[0],target[1]+.12,zs[zoneIndex]+target[2]);const pulse=1+Math.sin(performance.now()*.006)*.12;marker.scale.setScalar(pulse);}else marker.visible=false;renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};queueRef.current=queue;
+    const zoneCount=storageSystems.length;let progress=0,raf=0;const render=()=>{raf=0;const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;const zoneIndex=Math.min(zoneCount-1,Math.floor(progress*zoneCount));const firstZoneLocked=zoneIndex===0&&progress>.015;camera.position.copy(firstZoneLocked?firstZoneCamera:path.getPoint(p));camera.lookAt(firstZoneLocked?firstZoneTarget:aim.getPoint(p));const system=storageSystems[zoneIndex];const target=focusRef.current?hotspotAnchors[system.id][focusRef.current]:undefined;hotspotNodes.forEach(node=>{node.visible=node.userData.zoneIndex===zoneIndex;});if(target){marker.visible=true;marker.position.set(xs[zoneIndex]+target[0],target[1]+.2,zs[zoneIndex]+target[2]);const pulse=1+Math.sin(performance.now()*.006)*.12;marker.scale.setScalar(pulse);}else marker.visible=false;renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};queueRef.current=queue;
     const state={p:0};const tween=gsap.to(state,{p:1,ease:"none",onUpdate:()=>{progress=state.p;queue();callback.current(storageSystems[Math.min(zoneCount-1,Math.floor(progress*zoneCount))].id);},scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
-    const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=isMobile()?52:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
+    const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();const onPointerUp=(event:PointerEvent)=>{if(event.button!==0)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(hotspotNodes.filter(node=>node.visible),false)[0];if(!hit)return;const data=hit.object.userData as {systemId:StorageSystemId;hotspotId:string};onHotspotSelect(data.systemId,data.hotspotId);};renderer.domElement.addEventListener("pointerup",onPointerUp);renderer.domElement.style.cursor="pointer";const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=isMobile()?52:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
     const lost=(e:Event)=>{e.preventDefault();root.dataset.webgl="lost";};renderer.domElement.addEventListener("webglcontextlost",lost);
-    return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});renderer.dispose();renderer.domElement.remove();};
+    return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);renderer.domElement.removeEventListener("pointerup",onPointerUp);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});renderer.dispose();renderer.domElement.remove();};
   },[compactMode]);
   return <div className="scene" ref={host} aria-label="Showroom tridimensional de once sistemas de almacenaje"><div className="scene-hint">SHOWROOM LOGÍSTICO · MODELO 3D</div><div className="webgl-fallback"><strong>Vista 3D no disponible</strong><p>El recorrido sigue disponible mediante las once fichas de sistemas de almacenaje.</p></div></div>;
 }
