@@ -202,7 +202,8 @@ function shell(s:THREE.Scene) {
   for(let z=31;z>=-39;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
 export default function WarehouseScene({onZoneChange,reduced}:Props) {
-  const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);callback.current=onZoneChange;
+  const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);const reducedMotion=useRef(reduced);callback.current=onZoneChange;
+  useEffect(()=>{reducedMotion.current=reduced;},[reduced]);
   useEffect(()=>{
     const root=host.current;if(!root)return;let renderer:THREE.WebGLRenderer;
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});}catch{root.dataset.webgl="unavailable";return;}
@@ -223,11 +224,11 @@ export default function WarehouseScene({onZoneChange,reduced}:Props) {
     const cameraPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,13,48],[-12,9.5,43],[12,9.2,31],[-12,8.8,19],[12,8.5,7],[-12,9,-5],[12,9.5,-17],[0,11,-29]];
     const targetPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,2.5,30],[-12,2.8,30],[12,2.8,18],[-12,2.8,6],[12,2.8,-6],[-12,3,-18],[12,2.8,-30],[0,3.5,-42]];
     const path=new THREE.CatmullRomCurve3(cameraPoints.map(p=>new THREE.Vector3(p[0],p[1]+(mobile()?0.8:0),p[2]))),aim=new THREE.CatmullRomCurve3(targetPoints.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
-    let progress=0,raf=0;const render=()=>{raf=0;const p=reduced?Math.round(progress*7)/7:progress;camera.position.copy(path.getPoint(p));camera.lookAt(aim.getPoint(p));renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
+    let progress=0,raf=0;const render=()=>{raf=0;const p=reducedMotion.current?Math.round(progress*7)/7:progress;camera.position.copy(path.getPoint(p));camera.lookAt(aim.getPoint(p));renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
     const state={p:0};const tween=gsap.to(state,{p:1,ease:"none",onUpdate:()=>{progress=state.p;queue();callback.current(storageSystems[Math.min(6,Math.floor(progress*7))].id);},scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
     const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=mobile()?58:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
     const lost=(e:Event)=>{e.preventDefault();root.dataset.webgl="lost";};renderer.domElement.addEventListener("webglcontextlost",lost);
-    return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});Object.values(M).forEach(m=>m.dispose());geo.dispose();cyl.dispose();renderer.dispose();renderer.domElement.remove();};
-  },[reduced]);
+    return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});renderer.dispose();renderer.domElement.remove();};
+  },[]);
   return <div className="scene" ref={host} aria-label="Showroom tridimensional de siete sistemas de almacenaje"><div className="scene-hint">SHOWROOM LOGÍSTICO · MODELO 3D</div><div className="webgl-fallback"><strong>Vista 3D no disponible</strong><p>El recorrido sigue disponible mediante las siete fichas de sistemas de almacenaje.</p></div></div>;
 }
