@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+gsap.registerPlugin(ScrollTrigger);
 import { storageSystems,type StorageSystemId } from "../data/storageSystems";
 type Props={onZoneChange:(id:StorageSystemId)=>void;onHotspot:(id:string)=>void;reduced:boolean};
 const colors=[0x465b68,0xef7138,0xb68b5c,0x82999b,0xc3b69e,0x718b9b,0x263e50];
@@ -19,7 +20,15 @@ export default function WarehouseScene({onZoneChange,onHotspot,reduced}:Props){
  const shell=new THREE.Group();scene.add(shell);add(shell,mats[0],0,7,-28,38,14,.35);add(shell,mats[0],-19,7,0,.35,56,14);add(shell,mats[0],19,7,0,.35,56,14);
  for(let x=-17;x<=17;x+=5.5){add(shell,mats[0],x,7,27,.4,14,.5);add(shell,mats[0],x,13.8,0,.18,.18,56);}
  storageSystems.forEach((system,i)=>{const g=new THREE.Group();g.position.set((i%2===0?-1:1)*9,0,-20+Math.floor(i/2)*12);scene.add(g);const mat=mats[i];const bays=i===2?3:4;
-  for(let b=0;b<bays;b++){const x=b*1.25;if(i===2){add(g,mat,x,2,0,.18,4,.2);for(let y=1;y<=3;y++)add(g,mats[1],x+.8,y,0,1.6,.12,.55);}else if(i===4){add(g,mat,x,2,0,.16,4,.16);add(g,mat,x,3.8,0,1.4,.16,1.2);}else if(i===6){add(g,mat,x,2,0,.18,4,.2);add(g,mats[1],x+.55,2.2,0,.9,3,.8);}else{add(g,mat,x,2,0,.12,4,.12);for(const y of [1.3,2.6,3.8])add(g,mat,x+.55,y,0,1.1,.14,1.4);}}
+  for(let b=0;b<bays;b++){const x=b*1.25;
+   if(i===1){add(g,mat,x,2,0,.16,4,.16);for(const z of [-.7,.7])add(g,mat,x+.7,1.3,z,.12,2.6,.12);for(const y of [1,2.1,3.2])add(g,mats[1],x+.7,y,0,1.4,.1,2.1);}
+   else if(i===2){add(g,mat,x,2,0,.18,4,.2);for(let y=1;y<=3;y++)add(g,mats[1],x+.8,y,0,1.6,.12,.55);}
+   else if(i===3){for(const z of [-.55,.55]){add(g,mat,x+.55,1.5,z,1.4,.12,.12);for(let r=0;r<7;r++)add(g,mats[2],x+.1+r*.15,1.25,z,.07,.07,.48);}add(g,mat,x+.55,2.3,0,1.5,.12,1.3);}
+   else if(i===4){add(g,mat,x,2,0,.16,4,.16);add(g,mat,x,3.8,0,1.4,.16,1.2);add(g,mat,x,4.2,0,1.5,.12,1.3);}
+   else if(i===5){add(g,mat,x,2,0,.12,3,.12);for(const y of [.7,1.5,2.3,3.1]){add(g,mat,x+.55,y,0,1.1,.1,1.1);for(const z of [-.35,.35])add(g,mats[4],x+.55,y+.18,z,.5,.28,.3);}}
+   else if(i===6){add(g,mat,x,2,0,.18,4,.2);add(g,mats[1],x+.55,2.2,0,.9,3,.8);add(g,mat,x+.55,4,0,.1,.1,1.4);}
+   else{add(g,mat,x,2,0,.12,4,.12);for(const y of [1.3,2.6,3.8])add(g,mat,x+.55,y,0,1.1,.14,1.4);}
+  }
  });
  const aisle=add(scene,aisleMat,0,.01,0,2,.03,54);aisle.receiveShadow=false;
  const positions:[number,number,number][]=[[-16,11,30],[-12,10,17],[16,9,7],[-13,9,-5],[13,10,-16],[-13,9,-26],[4,10,-34]];
