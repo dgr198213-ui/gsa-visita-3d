@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
+import { mezzanineLayout } from "./mezzanineLayout";
 gsap.registerPlugin(ScrollTrigger);
 
 type Props = { onZoneChange: (id: StorageSystemId) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
@@ -157,18 +158,106 @@ function dynamic(g:THREE.Group) {
   [-2.1,2.1].forEach(z=>[.35,2.35,4.35].forEach(y=>beam(g,0,y,z,6.6)));
 }
 function mezzanine(g:THREE.Group) {
-  // Entreplanta: piso modular, protección en tres bordes, hueco de transferencia y escalera protegida.
-  [-3.2,3.2].forEach(x=>[-1.8,1.8].forEach(z=>{box(g,M.blue,x,2.0,z,.2,4,.2);box(g,M.dark,x,.12,z,.48,.18,.48);}));
-  [-3.2,0,3.2].forEach(x=>box(g,M.blue,x,3.95,0,.22,.24,4.1));[-3.2,3.2].forEach(z=>box(g,M.dark,0,3.95,z,6.6,.24,.22));box(g,M.zinc,0,4.12,0,6.4,.16,3.8);
-  for(let x=-2.8;x<=2.81;x+=.7)box(g,M.zinc,x,4.22,0,.66,.055,3.65);
-  [-2.8,-1.4,0,1.4,2.8].forEach(x=>box(g,M.blue,x,4.78,-1.83,.055,1.05,.055));box(g,M.orange,0,5.28,-1.83,6.0,.07,.07);box(g,M.orange,0,4.72,-1.83,6.0,.07,.07);box(g,M.dark,0,4.3,-1.72,6.0,.15,.08);
-  [-2.8,-1.4,0,1.4,2.8].forEach(x=>box(g,M.blue,x,4.78,1.83,.055,1.05,.055));box(g,M.orange,0,5.28,1.83,6.0,.07,.07);box(g,M.orange,0,4.72,1.83,6.0,.07,.07);
-  [-3.2,3.2].forEach(x=>box(g,M.orange,x,4.78,0,.07,1.05,3.6));
-  // Rodapié perimetral y transferencia protegida de materiales.
-  [-3.2,3.2].forEach(x=>box(g,M.yellow,x,4.35,0,.08,.16,3.8));
-  box(g,M.yellow,2.35,4.35,-1.83,.8,.16,.08);box(g,M.orange,2.35,4.82,-1.83,.08,1.0,.08);box(g,M.orange,2.75,4.82,-1.83,.08,1.0,.08);
-  strut(g,new THREE.Vector3(-2.2,.25,2.5),new THREE.Vector3(-2.2,4.1,-1.2),M.dark,.1);strut(g,new THREE.Vector3(-1.0,.25,2.5),new THREE.Vector3(-1.0,4.1,-1.2),M.dark,.1);
-  for(let i=0;i<12;i++){box(g,M.zinc,-1.6,.35+i*.31,2.35-i*.3,1.25,.07,.34);box(g,M.orange,-2.25,.7+i*.31,2.05-i*.3,.06,.55,.06);box(g,M.orange,-.95,.7+i*.31,2.05-i*.3,.06,.55,.06);}
+  // Modelo didáctico: forjado modular con hueco de escalera y transferencia protegida.
+  const L = mezzanineLayout;
+  const deckY = L.deckY;
+  const overlaps = (aMin:number,aMax:number,bMin:number,bMax:number) => aMin < bMax && aMax > bMin;
+
+  [-3.2,3.2].forEach(x=>[-1.8,1.8].forEach(z=>{
+    box(g,M.blue,x,2.0,z,.2,4,.2);
+    box(g,M.dark,x,.12,z,.48,.18,.48);
+  }));
+  [-3.2,0,3.2].forEach(x=>box(g,M.blue,x,3.95,0,.22,.24,4.1));
+  [-3.2,3.2].forEach(z=>box(g,M.dark,0,3.95,z,6.6,.24,.22));
+
+  // Paneles de piso separados: se dejan libres el hueco de escalera y el de transferencia.
+  for(let x=-2.9;x<=2.91;x+=.6) {
+    for(let z=-1.5;z<=1.51;z+=.6) {
+      const stairHole = overlaps(x-.28,x+.28,L.stairOpening.minX,L.stairOpening.maxX) &&
+        overlaps(z-.28,z+.28,L.stairOpening.minZ,L.stairOpening.maxZ);
+      const transferHole = overlaps(x-.28,x+.28,L.transferOpening.minX,L.transferOpening.maxX) &&
+        overlaps(z-.28,z+.28,L.transferOpening.minZ,L.transferOpening.maxZ);
+      if(!stairHole && !transferHole) box(g,M.zinc,x,deckY,z,.56,.16,.56);
+    }
+  }
+
+  // Barandilla perimetral: pasamanos superior, travesaño intermedio y rodapié.
+  const railSegment=(x1:number,x2:number,z:number)=>{
+    const length=x2-x1, mid=(x1+x2)/2;
+    box(g,M.orange,mid,deckY+L.guardrailHeight,z,length,.07,.07);
+    box(g,M.orange,mid,deckY+.5,z,length,.055,.055);
+    box(g,M.yellow,mid,deckY+L.toeBoardHeight/2,z,length,.07,L.toeBoardHeight);
+    for(let x=x1;x<=x2+.01;x+=1.2) box(g,M.blue,x,deckY+.5,z,.055,1,.055);
+  };
+  const sideRail=(x:number,z1:number,z2:number)=>{
+    const length=z2-z1, mid=(z1+z2)/2;
+    box(g,M.orange,x,deckY+L.guardrailHeight,mid,.07,.07,length);
+    box(g,M.orange,x,deckY+.5,mid,.055,.055,length);
+    box(g,M.yellow,x,deckY+L.toeBoardHeight/2,mid,L.toeBoardHeight,.07,length);
+    for(let z=z1;z<=z2+.01;z+=1.2) box(g,M.blue,x,deckY+.5,z,.055,1,.055);
+  };
+  sideRail(-3.2,-1.8,1.8);
+  sideRail(3.2,-1.8,1.8);
+  railSegment(-3.2,3.2,-1.83);
+  // El frente queda abierto únicamente donde desembarca la escalera.
+  railSegment(-3.2,L.stairOpening.minX,1.83);
+  railSegment(L.stairOpening.maxX,3.2,1.83);
+
+  // Hueco de escalera en el borde del forjado y pequeño descansillo de llegada.
+  const stairX=L.stair.centerX;
+  box(g,M.zinc,stairX,deckY-.035,.36,1.5,.07,.58);
+  [-.82,.82].forEach(dx=>{
+    const x=stairX+dx;
+    strut(g,new THREE.Vector3(x,L.stair.startY,L.stair.startZ),
+      new THREE.Vector3(x,deckY,L.stair.topZ),M.dark,.1);
+    // Pasamanos doble inclinado y montantes de apoyo.
+    strut(g,new THREE.Vector3(x,L.stair.startY+.95,L.stair.startZ),
+      new THREE.Vector3(x,deckY+.95,L.stair.topZ-.35),M.orange,.055);
+    strut(g,new THREE.Vector3(x,L.stair.startY+.5,L.stair.startZ),
+      new THREE.Vector3(x,deckY+.5,L.stair.topZ-.35),M.orange,.045);
+    for(let i=0;i<=L.stair.stepCount;i+=4) {
+      const y=L.stair.startY+i*L.stair.riser;
+      const z=L.stair.startZ-i*L.stair.tread;
+      strut(g,new THREE.Vector3(x,y+.12,z),
+        new THREE.Vector3(x,y+.9,z),M.orange,.045);
+    }
+  });
+  for(let i=0;i<L.stair.stepCount;i++) {
+    const topY=L.stair.startY+(i+1)*L.stair.riser;
+    const z=L.stair.startZ-(i+1)*L.stair.tread+L.stair.tread/2;
+    box(g,M.zinc,stairX,topY-.035,z,L.stair.width,.07,L.stair.tread*.92);
+    box(g,M.yellow,stairX-L.stair.width/2+.035,topY-.012,z,.07,.025,L.stair.tread*.88);
+  }
+
+  // Hueco interior para trasvase de paletas: perímetro señalizado y puerta cerrada.
+  const T=L.transferOpening;
+  const tx=(T.minX+T.maxX)/2, tz=(T.minZ+T.maxZ)/2;
+  const tw=T.maxX-T.minX, td=T.maxZ-T.minZ;
+  box(g,M.yellow,tx,deckY+.015,T.minZ,tw,.045,.045);
+  box(g,M.yellow,tx,deckY+.015,T.maxZ,tw,.045,.045);
+  box(g,M.yellow,T.minX,deckY+.015,tz,.045,.045,td);
+  box(g,M.yellow,T.maxX,deckY+.015,tz,.045,.045,td);
+  // Protección en tres lados; la puerta basculante/corredera queda representada cerrada.
+  [-.72,.72].forEach(dx=>{
+    const x=tx+dx;
+    box(g,M.blue,x,deckY+.5,T.minZ+.08,.06,1,.06);
+    box(g,M.orange,x,deckY+L.guardrailHeight,T.minZ+.08,.07,.07);
+    box(g,M.orange,x,deckY+.5,T.minZ+.08,.055,.055);
+  });
+  box(g,M.orange,tx,deckY+L.guardrailHeight,T.minZ+.08,tw,.07,.07);
+  box(g,M.orange,tx,deckY+.5,T.minZ+.08,tw,.055,.055);
+  box(g,M.yellow,tx,deckY+L.toeBoardHeight/2,T.maxZ,tw,.07,L.toeBoardHeight);
+  // Hoja de puerta en el lado de acceso, con dos travesaños visibles.
+  box(g,M.orange,tx,deckY+.5,T.maxZ-.04,.055,1,.055);
+  box(g,M.orange,tx,deckY+L.guardrailHeight,T.maxZ-.04,tw,.07,.07);
+  box(g,M.orange,tx,deckY+.5,T.maxZ-.04,tw,.055,.055);
+  strut(g,new THREE.Vector3(T.minX+.08,deckY+.18,T.maxZ-.04),
+    new THREE.Vector3(T.maxX-.08,deckY+.9,T.maxZ-.04),M.orange,.035);
+
+  // Rodapié lateral del hueco de escalera, sin cerrar el desembarco.
+  [-.82,.82].forEach(dx=>{
+    box(g,M.yellow,stairX+dx,deckY+L.toeBoardHeight/2,.95,.07,L.toeBoardHeight,.95);
+  });
 }
 function picking(g:THREE.Group) {
   // Picking/media carga: cuatro niveles dentro de la coronación, cajas, divisores y protecciones.
