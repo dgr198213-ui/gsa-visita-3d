@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 gsap.registerPlugin(ScrollTrigger);
 
-type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspot: (id: string) => void; reduced: boolean };
+type Props = { onZoneChange: (id: StorageSystemId) => void; reduced: boolean };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: 0x31566a, metalness: .55, roughness: .4 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x243b49, metalness: .5, roughness: .45 }),
@@ -201,7 +201,7 @@ function shell(s:THREE.Scene) {
   box(s,M.yellow,0,.015,-3,3.2,.03,88);
   for(let z=31;z>=-39;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
-export default function WarehouseScene({onZoneChange,onHotspot,reduced}:Props) {
+export default function WarehouseScene({onZoneChange,reduced}:Props) {
   const host=useRef<HTMLDivElement>(null);const callback=useRef(onZoneChange);callback.current=onZoneChange;
   useEffect(()=>{
     const root=host.current;if(!root)return;let renderer:THREE.WebGLRenderer;
@@ -212,15 +212,22 @@ export default function WarehouseScene({onZoneChange,onHotspot,reduced}:Props) {
     scene.add(new THREE.HemisphereLight(0xf5f7f5,0x68777a,2.15));const sun=new THREE.DirectionalLight(0xffe6c6,3.2);sun.position.set(-18,30,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
     const fill=new THREE.DirectionalLight(0xc8e0ee,1.15);fill.position.set(18,12,-35);scene.add(fill);shell(scene);
     const builders=[conventional,compact,cantilever,dynamic,mezzanine,picking,automated],zs=[30,18,6,-6,-18,-30,-42],xs=[-12,12,-12,12,-12,12,0];
-    builders.forEach((build,i)=>{const g=new THREE.Group();g.position.set(xs[i],0,zs[i]);scene.add(g);build(g);});
-    const cameraPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,12,40],[0,11,29],[0,10.5,17],[0,10.5,5],[0,10.5,-7],[0,10.5,-19],[0,11,-31],[0,12,-45]];
-    const targetPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[-12,2.5,30],[-12,2.8,30],[12,2.8,18],[-12,2.8,6],[12,3,-6],[-12,2.8,-18],[12,3,-30],[0,3.5,-42]];
-    const path=new THREE.CatmullRomCurve3(cameraPoints.map(p=>new THREE.Vector3(p[0],p[1]+(root.clientWidth<850?1.5:0),p[2]+(root.clientWidth<850?10:0)))),aim=new THREE.CatmullRomCurve3(targetPoints.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+    builders.forEach((build,i)=>{const x=xs[i],z=zs[i];const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);build(g);
+      // Delimitación visual de cada sector y su zona de trabajo.
+      const w=i===6?13:12,d=11.2;
+      box(scene,M.yellow,x,.018,z-d/2,w,.035,.07);box(scene,M.yellow,x,.018,z+d/2,w,.035,.07);
+      box(scene,M.yellow,x-w/2,.018,z,.07,.035,d);box(scene,M.yellow,x+w/2,.018,z,.07,.035,d);
+    });
+    // Cada parada centra la cámara en el sistema correspondiente; antes los objetivos
+    // estaban desplazados respecto a varias zonas y la vista acababa mostrando suelo vacío.
+    const cameraPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,13,48],[-12,9.5,43],[12,9.2,31],[-12,8.8,19],[12,8.5,7],[-12,9,-5],[12,9.5,-17],[0,11,-29]];
+    const targetPoints:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,2.5,30],[-12,2.8,30],[12,2.8,18],[-12,2.8,6],[12,2.8,-6],[-12,3,-18],[12,2.8,-30],[0,3.5,-42]];
+    const path=new THREE.CatmullRomCurve3(cameraPoints.map(p=>new THREE.Vector3(p[0],p[1]+(mobile()?0.8:0),p[2]))),aim=new THREE.CatmullRomCurve3(targetPoints.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
     let progress=0,raf=0;const render=()=>{raf=0;const p=reduced?Math.round(progress*7)/7:progress;camera.position.copy(path.getPoint(p));camera.lookAt(aim.getPoint(p));renderer.render(scene,camera);};const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
     const state={p:0};const tween=gsap.to(state,{p:1,ease:"none",onUpdate:()=>{progress=state.p;queue();callback.current(storageSystems[Math.min(6,Math.floor(progress*7))].id);},scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true}});
     const resize=()=>{if(!root.isConnected)return;camera.aspect=root.clientWidth/root.clientHeight;camera.fov=mobile()?58:43;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);queue();};const observer=new ResizeObserver(resize);observer.observe(root);queue();
     const lost=(e:Event)=>{e.preventDefault();root.dataset.webgl="lost";};renderer.domElement.addEventListener("webglcontextlost",lost);
     return()=>{observer.disconnect();tween.scrollTrigger?.kill();tween.kill();cancelAnimationFrame(raf);renderer.domElement.removeEventListener("webglcontextlost",lost);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>{if(!Object.values(M).includes(m as never))m.dispose();});else if(!Object.values(M).includes(o.material as never))o.material.dispose();}});Object.values(M).forEach(m=>m.dispose());geo.dispose();cyl.dispose();renderer.dispose();renderer.domElement.remove();};
   },[reduced]);
-  return <div className="scene" ref={host} aria-label="Showroom tridimensional de siete sistemas de almacenaje"><div className="scene-hint">SHOWROOM LOGÍSTICO · MODELO 3D</div>{storageSystems.map((s,i)=><button className="scene-hotspot" key={s.id} style={{left:(18+(i%2)*29)+"%",top:(18+Math.floor(i/2)*12)+"%"}} onClick={()=>{callback.current(s.id);window.scrollTo({top:window.innerHeight*(i+1),behavior:reduced?"auto":"smooth"});onHotspot(s.hotspots[0].id);}} aria-label={"Explorar "+s.name}>{s.number}</button>)}<div className="webgl-fallback"><strong>Vista 3D no disponible</strong><p>El recorrido sigue disponible mediante las siete fichas de sistemas de almacenaje.</p></div></div>;
+  return <div className="scene" ref={host} aria-label="Showroom tridimensional de siete sistemas de almacenaje"><div className="scene-hint">SHOWROOM LOGÍSTICO · MODELO 3D</div><div className="webgl-fallback"><strong>Vista 3D no disponible</strong><p>El recorrido sigue disponible mediante las siete fichas de sistemas de almacenaje.</p></div></div>;
 }
