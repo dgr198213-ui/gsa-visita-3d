@@ -154,6 +154,7 @@ function dynamic(g:THREE.Group) {
     box(g,M.yellow,x,2.16,-2.05,.12,.42,.08);box(g,M.orange,x,2.22,-1.84,.2,.08,.32);palletLoad(g,x,2.33,1.45,lane);palletLoad(g,x,2.20,.35,lane+1);
   });
   [-3.3,3.3].forEach(x=>{diagonalBay(g,x,-2.1,2.1,.35,4.35);box(g,M.yellow,x,.3,0,.28,.55,.28);});
+  [-2.1,2.1].forEach(z=>[.35,2.35,4.35].forEach(y=>beam(g,0,y,z,6.6)));
 }
 function mezzanine(g:THREE.Group) {
   // Entreplanta: piso modular, protección en tres bordes, hueco de transferencia y escalera protegida.
@@ -176,6 +177,7 @@ function picking(g:THREE.Group) {
   box(g,M.dark,0,.08,2.2,7.8,.16,.45);[-3.1,3.1].forEach(x=>box(g,M.yellow,x,.38,0,.3,.72,.3));
   // Pasarela baja de reposición, separada de las ubicaciones de picking.
   box(g,M.zinc,0,.22,1.55,7.3,.08,.72);box(g,M.orange,0,.65,1.88,7.3,.06,.06);box(g,M.orange,0,.65,1.22,7.3,.06,.06);
+  [-1,1].forEach(z=>{strut(g,new THREE.Vector3(-3.1,.35,z),new THREE.Vector3(-1.05,1.9,z),M.zinc,.035);strut(g,new THREE.Vector3(1.05,1.9,z),new THREE.Vector3(3.1,.35,z),M.zinc,.035);});
 }
 function automated(g:THREE.Group) {
   // AS/RS: dos alineaciones de rack enfrentadas a una calle central y transelevador vertical.
@@ -185,6 +187,7 @@ function automated(g:THREE.Group) {
     const inward=x<0?.62:-.62;
     beam(g,x+inward,y,z,1.15);palletLoad(g,x+inward*1.2,y+.12,z,level);
   })));
+  rackX.forEach(x=>{[1.25,2.8,4.35,5.9,7.45].forEach(y=>beamZ(g,x,y,0,6.0));diagonalBay(g,x,-2.2,0,.45,3.0);diagonalBay(g,x,0,2.2,3.0,5.8);});
   box(g,M.dark,0,.12,0,.18,.16,6.5);box(g,M.dark,0,8.35,0,.18,.16,6.5);
   // Transelevador centrado en la calle, con carro extractor y paleta capturada.
   box(g,M.orange,0,4.0,0,.22,7.6,.24);box(g,M.zinc,-.95,4.0,0,1.9,.28,.7);box(g,M.dark,-2.0,4.0,0,.7,.12,.12);palletLoad(g,-2.35,4.1,0,1);
@@ -204,6 +207,7 @@ function mobile(g:THREE.Group) {
     box(g,M.dark,0,.08,z,7.8,.08,.12);
     for(let x=-3.6;x<=3.61;x+=1.2) roller(g,x,.16,z,.42,.09);
   });
+  [-3,-1,1,3].forEach(x=>{strut(g,new THREE.Vector3(x,.45,-.62),new THREE.Vector3(x,2.8,.62),M.zinc,.04);strut(g,new THREE.Vector3(x,2.8,.62),new THREE.Vector3(x,5.1,-.62),M.zinc,.04);});
   box(g,M.yellow,0,.018,0,1.25,.035,6.8);box(g,M.orange,0,.2,0,1.1,.08,6.8);
   [-.72,.72].forEach(x=>box(g,M.yellow,x,1.05,0,.06,1.05,6.8));
   [-3.8,3.8].forEach(z=>box(g,M.yellow,0,1.9,z,7.9,.12,.06));
@@ -222,6 +226,7 @@ function shuttle(g:THREE.Group) {
     box(g,M.dark,x,2.42,0,.65,.18,.9);box(g,M.orange,x,2.57,0,.5,.12,.7);[-.32,.32].forEach(z=>box(g,M.zinc,x,2.35,z,.12,.08,.18));box(g,M.box,x,2.88,0,.55,.38,.72);
   });
   box(g,M.dark,0,1.0,-2.55,8.0,.12,.12);box(g,M.yellow,0,.15,2.55,8.0,.12,.12);box(g,M.orange,0,1.18,-2.78,1.5,.12,.65);box(g,M.yellow,0,1.32,-2.45,1.65,.08,.08);
+  [-2.2,2.2].forEach(z=>[1.1,2.45,3.8].forEach(y=>beam(g,0,y,z,7.0)));
 }
 function miniload(g:THREE.Group) {
   // Miniload: dos frentes de rack enfrentados a un pasillo central de transelevador.
@@ -234,6 +239,7 @@ function miniload(g:THREE.Group) {
       box(g,M.box,x+inward*1.35,y+.28,z,.72,.42,1.0);
     });
   }));
+  rackX.forEach(x=>{[1.1,2.35,3.6,4.85,6.1].forEach(y=>beamZ(g,x,y,0,4.8));diagonalBay(g,x,-2.1,.7,.55,2.35);diagonalBay(g,x,.7,2.1,2.35,4.15);});
   // Mástil, carriles y carro extractor: la carga visible queda fuera del pasillo.
   box(g,M.orange,0,3.65,0,.18,7.0,.18);box(g,M.zinc,0,3.65,0,.55,.12,.5);box(g,M.dark,0,.12,0,.18,.16,4.8);box(g,M.dark,0,7.05,0,.18,.16,4.8);
   box(g,M.orange,-1.35,3.65,0,2.7,.12,.2);box(g,M.zinc,-2.35,3.65,0,.72,.38,.86);box(g,M.box,-2.35,4.05,0,.62,.42,.76);
@@ -253,6 +259,7 @@ function autoportant(g:THREE.Group) {
   [-3.2,0,3.2].forEach(x=>strut(g,new THREE.Vector3(x,8.9,-1.65),new THREE.Vector3(x,8.9,1.65),M.zinc,.08));box(g,M.yellow,0,.03,0,8.8,.06,4.8);[-4.3,4.3].forEach(x=>box(g,M.yellow,x,3.7,0,.08,7.4,.08));
   // Placas base y anclajes visibles en el perímetro, como detalle conceptual.
   xs.forEach(x=>zs.forEach(z=>{box(g,M.yellow,x,.08,z,.3,.08,.24);[-.08,.08].forEach(dx=>box(g,M.dark,x+dx,.14,z,.035,.1,.035));}));
+  xs.forEach(x=>{[1.3,2.8,4.3,5.8,7.3].forEach(y=>beamZ(g,x,y,0,3.6));diagonalBay(g,x,-1.65,1.65,.45,4.2);});
 }
 function shell(s:THREE.Scene) {
   box(s,M.floor,0,-.28,-9,52,.55,150);
