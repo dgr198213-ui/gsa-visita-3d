@@ -36,7 +36,7 @@ function handleTabKeyDown(
 
 function TechnicalLayer({ system, systems, view, onViewChange, onSystemChange }: { system: typeof storageSystems[number]; systems: typeof storageSystems; view: TechnicalView; onViewChange: (view: TechnicalView) => void; onSystemChange: (id: StorageSystemId) => void }) {
   const labels: Record<TechnicalView, string> = { plant: "PLANTA", elevation: "ALZADO", profile: "PERFIL", section: "SECCIÓN", detail: "DETALLE", layout: "LAYOUT" };
-  return <section className="technical-layer" aria-labelledby="technical-layer-title">
+  return <section className="technical-layer" id="fichas-tecnicas" aria-labelledby="technical-layer-title">
     <nav className="technical-system-selector" aria-label="Fichas de sistemas de almacenaje">
       {systems.map((item) => <button key={item.id} type="button" aria-pressed={system.id === item.id} className={system.id === item.id ? "active" : ""} onClick={() => onSystemChange(item.id)}>
         <small>{item.number}</small><span>{item.shortName}</span>
@@ -170,12 +170,24 @@ export default function App() {
     setSelected(null);
   };
 
+  const scrollToZone = (id: StorageSystemId) => {
+    const runway = document.getElementById("scroll-runway");
+    if (!runway) return;
+    const index = storageSystems.findIndex((system) => system.id === id);
+    const count = storageSystems.length;
+    const rect = runway.getBoundingClientRect();
+    const runwayTop = rect.top + window.scrollY;
+    const start = runwayTop - window.innerHeight;
+    const end = runwayTop + runway.offsetHeight - window.innerHeight;
+    const progress = count > 1 ? index / (count - 1) : 0;
+    window.scrollTo({ top: Math.max(0, start + (end - start) * progress), behavior: reduced ? "auto" : "smooth" });
+  };
+
   const selectSceneHotspot = (systemId: StorageSystemId, hotspotId: string) => {
     setActiveId(systemId);
     pendingHotspotZoneRef.current = systemId === activeId ? null : systemId;
     openDetail(hotspotId, null, systemId);
-    const index = storageSystems.findIndex((s) => s.id === systemId);
-    window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" });
+    scrollToZone(systemId);
   };
 
   const choose = (id: StorageSystemId) => {
@@ -183,8 +195,7 @@ export default function App() {
     selectedSystemRef.current = null;
     pendingHotspotZoneRef.current = null;
     setActiveId(id);
-    const index = storageSystems.findIndex((s) => s.id === id);
-    window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" });
+    scrollToZone(id);
   };
 
   const move = (delta: number) => {
@@ -198,6 +209,7 @@ export default function App() {
         <a className="brand" href="#inicio" aria-label="GSA Visita 3D inicio">
           <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo-gsa.png`} alt="GSA · Gestión de sistemas de almacenaje" />
         </a>
+        <a className="technical-shortcut" href="#fichas-tecnicas">FICHAS TÉCNICAS</a>
         <div className="top-meta">SHOWROOM TÉCNICO · 3D</div>
       </header>
 
