@@ -47,8 +47,10 @@ if (!paths.length || patch.includes("+++ /dev/null") || paths.some(p => p.starts
 }
 const patchFile = resolve(".gsa-ai.patch");
 writeFileSync(patchFile, patch, { mode:0o600 });
-run("git", ["apply","--check",patchFile]);
-run("git", ["apply",patchFile]);
+// Models may emit correct diff content with inaccurate hunk line counts.
+ // --recount recalculates those counts while retaining Git's patch validation.
+run("git", ["apply","--recount","--check",patchFile]);
+run("git", ["apply","--recount",patchFile]);
 unlinkSync(patchFile);
 const changed = run("git", ["status","--short"]).trim();
 if (!changed) throw new Error("El parche no ha modificado ningún archivo.");
