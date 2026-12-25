@@ -70,6 +70,8 @@ export default function App() {
   const navRef = useRef<HTMLElement>(null);
   const detailCloseRef = useRef<HTMLButtonElement>(null);
   const detailOpenerRef = useRef<HTMLButtonElement | null>(null);
+  const selectedSystemRef = useRef<StorageSystemId | null>(null);
+  const pendingHotspotZoneRef = useRef<StorageSystemId | null>(null);
   const active = useMemo(() => storageSystems.find((s) => s.id === activeId)!, [activeId]);
   const hotspot = active.hotspots.find((h) => h.id === selected);
   const detailOpen = Boolean(hotspot);
@@ -98,7 +100,8 @@ export default function App() {
     activeButton?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest", inline: "center" });
   }, [activeId, reduced]);
 
-  const openDetail = (hotspotId: string, opener: HTMLButtonElement | null) => {
+  const openDetail = (hotspotId: string, opener: HTMLButtonElement | null, systemId = activeId) => {
+    selectedSystemRef.current = systemId;
     detailOpenerRef.current = opener;
     setSelected(hotspotId);
     // Si ya está abierto, no se repetirá el efecto de apertura.
@@ -111,19 +114,24 @@ export default function App() {
       ? opener
       : navRef.current?.querySelector<HTMLButtonElement>(`[data-zone="${activeId}"]`);
     detailOpenerRef.current = null;
+    selectedSystemRef.current = null;
+    pendingHotspotZoneRef.current = null;
     returnTarget?.focus({ preventScroll: true });
     setSelected(null);
   };
 
   const selectSceneHotspot = (systemId: StorageSystemId, hotspotId: string) => {
     setActiveId(systemId);
-    openDetail(hotspotId, null);
+    pendingHotspotZoneRef.current = systemId === activeId ? null : systemId;
+    openDetail(hotspotId, null, systemId);
     const index = storageSystems.findIndex((s) => s.id === systemId);
     window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" });
   };
 
   const choose = (id: StorageSystemId) => {
     setSelected(null);
+    selectedSystemRef.current = null;
+    pendingHotspotZoneRef.current = null;
     setActiveId(id);
     const index = storageSystems.findIndex((s) => s.id === id);
     window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" });
@@ -144,7 +152,15 @@ export default function App() {
       </header>
 
       <Suspense fallback={<div className="scene scene-loading" aria-label="Cargando showroom tridimensional"><div className="scene-hint">CARGANDO SHOWROOM · 3D</div></div>}>
-        <WarehouseScene onZoneChange={(id) => { setActiveId(id); setSelected(null); }} onHotspotSelect={selectSceneHotspot} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
+        <WarehouseScene onZoneChange={(id) => {
+          if (pendingHotspotZoneRef.current) {
+            if (id === pendingHotspotZoneRef.current) pendingHotspotZoneRef.current = null;
+          } else if (selectedSystemRef.current && selectedSystemRef.current !== id) {
+            selectedSystemRef.current = null;
+            setSelected(null);
+          }
+          setActiveId(id);
+        }} onHotspotSelect={selectSceneHotspot} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
       </Suspense>
 
       <section className="intro" id="inicio">
