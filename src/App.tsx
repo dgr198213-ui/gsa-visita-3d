@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Layers3, MapPin, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Eye, EyeOff, Layers3, MapPin, Move3D, X } from "lucide-react";
 import { storageSystems, type StorageSystemId } from "./data/storageSystems";
+import { getScenePart, getSceneParts, type ScenePartKind } from "./data/sceneParts";
 
 const WarehouseScene = lazy(() => import("./experience/WarehouseScene"));
 
@@ -99,6 +100,9 @@ export default function App() {
   const [activeId, setActiveId] = useState<StorageSystemId>("conventional");
   const [compactMode, setCompactMode] = useState<"drive-in" | "drive-through">("drive-through");
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedPart, setSelectedPart] = useState<{ systemId: StorageSystemId; kind: ScenePartKind; meshId: string | null } | null>(null);
+  const [hiddenPartIds, setHiddenPartIds] = useState<string[]>([]);
+  const [explodedSystemId, setExplodedSystemId] = useState<StorageSystemId | null>(null);
   const [reduced, setReduced] = useState(false);
   const [started, setStarted] = useState(false);
   const [technicalView, setTechnicalView] = useState<TechnicalView>("plant");
@@ -111,7 +115,8 @@ export default function App() {
   const active = useMemo(() => storageSystems.find((s) => s.id === activeId)!, [activeId]);
   const technicalSystem = useMemo(() => storageSystems.find((s) => s.id === technicalSystemId)!, [technicalSystemId]);
   const hotspot = active.hotspots.find((h) => h.id === selected);
-  const detailOpen = Boolean(hotspot);
+  const scenePart = selectedPart?.systemId === activeId ? getScenePart(activeId, selectedPart.kind) : undefined;
+  const detailOpen = Boolean(hotspot || scenePart);
 
   useEffect(() => {
     if (detailOpen) detailCloseRef.current?.focus({ preventScroll: true });
@@ -151,6 +156,7 @@ export default function App() {
   }, [activeId, reduced]);
 
   const openDetail = (hotspotId: string, opener: HTMLButtonElement | null, systemId = activeId) => {
+    setSelectedPart(null);
     selectedSystemRef.current = systemId;
     detailOpenerRef.current = opener;
     setSelected(hotspotId);
@@ -168,6 +174,7 @@ export default function App() {
     pendingHotspotZoneRef.current = null;
     returnTarget?.focus({ preventScroll: true });
     setSelected(null);
+    setSelectedPart(null);
   };
 
   const scrollToZone = (id: StorageSystemId) => {
@@ -184,14 +191,31 @@ export default function App() {
   };
 
   const selectSceneHotspot = (systemId: StorageSystemId, hotspotId: string) => {
+    setSelectedPart(null);
     setActiveId(systemId);
     pendingHotspotZoneRef.current = systemId === activeId ? null : systemId;
     openDetail(hotspotId, null, systemId);
     scrollToZone(systemId);
   };
 
+  const selectScenePart = (systemId: StorageSystemId, kind: ScenePartKind, meshId: string | null) => {
+    setSelected(null);
+    setSelectedPart({ systemId, kind, meshId });
+    selectedSystemRef.current = systemId;
+    pendingHotspotZoneRef.current = systemId === activeId ? null : systemId;
+    setActiveId(systemId);
+    if (systemId !== activeId) scrollToZone(systemId);
+  };
+
+  const togglePartVisibility = (systemId: StorageSystemId, kind: ScenePartKind) => {
+    const id = `${systemId}:${kind}`;
+    setHiddenPartIds((current) => current.includes(id) ? current.filter((partId) => partId !== id) : [...current, id]);
+  };
+
   const choose = (id: StorageSystemId) => {
     setSelected(null);
+    setSelectedPart(null);
+    setExplodedSystemId(null);
     selectedSystemRef.current = null;
     pendingHotspotZoneRef.current = null;
     setActiveId(id);
@@ -220,9 +244,11 @@ export default function App() {
           } else if (selectedSystemRef.current && selectedSystemRef.current !== id) {
             selectedSystemRef.current = null;
             setSelected(null);
+            setSelectedPart(null);
           }
           setActiveId(id);
-        }} onHotspotSelect={selectSceneHotspot} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
+        }} onHotspotSelect={selectSceneHotspot} onPartSelect={selectScenePart} selectedPart={selectedPart}
+          hiddenPartIds={hiddenPartIds} exploded={explodedSystemId === activeId} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
       </Suspense>
 
       <section className="intro" id="inicio">
@@ -246,6 +272,9 @@ export default function App() {
           {active.hotspots.map((item, index) => <button className="text-button" key={item.id} type="button" onClick={(event) => openDetail(item.id, event.currentTarget)} aria-expanded={selected === item.id}>
             {index === 0 ? "EXPLORAR " : "VER "}{item.title.toUpperCase()} <ArrowUpRight size={15} />
           </button>)}
+          <button className="text-button" type="button" onClick={() => selectScenePart(activeId, getSceneParts(activeId)[0].kind, null)}>
+            DESPIECE INTERACTIVO <Move3D size={15} />
+          </button>
         </div>
       </div>
 
@@ -271,9 +300,9 @@ export default function App() {
         <button type="button" onClick={() => move(1)} aria-label="Zona siguiente"><ChevronRight /></button>
       </div>
 
-      {hotspot && (
+      {(hotspot || scenePart) && (
         <aside
-          className="detail-panel"
+          className="detail-panel component-panel"
           role="dialog"
           aria-modal="false"
           aria-labelledby="detail-title"
@@ -285,10 +314,10 @@ export default function App() {
           }}
         >
           <div className="panel-head">
-            <span><Layers3 size={15} /> DETALLE DEL SISTEMA</span>
-            <button ref={detailCloseRef} type="button" onClick={closeDetail} aria-label="Cerrar detalle"><X /></button>
+            <span><Layers3 size={15} /> DESPIECE · {active.shortName.toUpperCase()}</span>
+            <button ref={detailCloseRef} type="button" onClick={closeDetail} aria-label="Cerrar despiece"><X /></button>
           </div>
-          <div className="hotspot-tabs" role="tablist" aria-label="Componentes del sistema">
+          {hotspot && <div className="hotspot-tabs" role="tablist" aria-label="Hotspots del sistema">
             {active.hotspots.map((item, index, items) => <button
               key={item.id}
               id={`component-tab-${item.id}`}
@@ -301,12 +330,30 @@ export default function App() {
               onClick={() => setSelected(item.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index, items.length, (next) => setSelected(items[next].id))}
             >{item.title}</button>)}
+          </div>}
+          <div className="scene-part-list" aria-label="Componentes visibles en el modelo">
+            {getSceneParts(activeId).map((part) => {
+              const hidden = hiddenPartIds.includes(`${activeId}:${part.kind}`);
+              return <div className="scene-part-row" key={part.kind}>
+                <button type="button" className={selectedPart?.kind === part.kind ? "active" : ""}
+                  aria-pressed={selectedPart?.kind === part.kind}
+                  onClick={() => selectScenePart(activeId, part.kind, null)}>{part.title}</button>
+                <button type="button" className="scene-part-visibility" aria-label={`${hidden ? "Mostrar" : "Ocultar"} ${part.title}`}
+                  aria-pressed={!hidden} onClick={() => togglePartVisibility(activeId, part.kind)}>
+                  {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>;
+            })}
           </div>
-          <div id="component-panel" role="tabpanel" aria-labelledby={`component-tab-${hotspot.id}`} tabIndex={0}>
-            <h3 id="detail-title">{hotspot.title}</h3>
-            <p>{hotspot.text}</p>
+          <button className="scene-explode-button" type="button" aria-pressed={explodedSystemId === activeId}
+            onClick={() => setExplodedSystemId(explodedSystemId === activeId ? null : activeId)}>
+            <Move3D size={15} /> {explodedSystemId === activeId ? "RECOMPONER SISTEMA" : "VISTA EXPLOSIONADA"}
+          </button>
+          <div id="component-panel" role="tabpanel" aria-labelledby={hotspot ? `component-tab-${hotspot.id}` : undefined} tabIndex={0}>
+            <h3 id="detail-title">{hotspot?.title ?? scenePart?.title ?? active.name}</h3>
+            <p>{hotspot?.text ?? scenePart?.text ?? "Selecciona un componente del modelo 3D."}</p>
             <hr />
-            <p className="small-note">Descripción conceptual. La configuración definitiva depende de las condiciones de cada instalación.</p>
+            <p className="small-note">Despiece conceptual. La geometría no sustituye planos, cálculo ni documentación controlada de la instalación.</p>
           </div>
         </aside>
       )}
