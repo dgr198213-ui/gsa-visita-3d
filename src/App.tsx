@@ -68,8 +68,15 @@ export default function App() {
   const [started, setStarted] = useState(false);
   const [technicalView, setTechnicalView] = useState<TechnicalView>("plant");
   const navRef = useRef<HTMLElement>(null);
+  const detailTriggerRef = useRef<HTMLButtonElement>(null);
+  const detailCloseRef = useRef<HTMLButtonElement>(null);
   const active = useMemo(() => storageSystems.find((s) => s.id === activeId)!, [activeId]);
   const hotspot = active.hotspots.find((h) => h.id === selected);
+  const detailOpen = hotspot !== undefined;
+
+  useEffect(() => {
+    if (detailOpen) detailCloseRef.current?.focus({ preventScroll: true });
+  }, [detailOpen]);
 
   useEffect(() => {
     setSelected(null);
@@ -102,6 +109,16 @@ export default function App() {
     window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" });
   };
 
+  const closeDetail = () => {
+    setSelected(null);
+    const trigger = detailTriggerRef.current;
+    detailTriggerRef.current = null;
+    const returnTarget = trigger?.isConnected
+      ? trigger
+      : navRef.current?.querySelector<HTMLButtonElement>(`[data-zone="${activeId}"]`);
+    returnTarget?.focus({ preventScroll: true });
+  };
+
   const move = (delta: number) => {
     const i = storageSystems.findIndex((s) => s.id === activeId);
     choose(storageSystems[(i + delta + storageSystems.length) % storageSystems.length].id);
@@ -117,7 +134,7 @@ export default function App() {
       </header>
 
       <Suspense fallback={<div className="scene scene-loading" aria-label="Cargando showroom tridimensional"><div className="scene-hint">CARGANDO SHOWROOM · 3D</div></div>}>
-        <WarehouseScene onZoneChange={setActiveId} onHotspotSelect={(systemId, hotspotId) => { setActiveId(systemId); setSelected(hotspotId); const index = storageSystems.findIndex((s) => s.id === systemId); window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" }); }} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
+        <WarehouseScene onZoneChange={setActiveId} onHotspotSelect={(systemId, hotspotId) => { detailTriggerRef.current = null; setActiveId(systemId); setSelected(hotspotId); const index = storageSystems.findIndex((s) => s.id === systemId); window.scrollTo({ top: window.innerHeight * (index + 1), behavior: reduced ? "auto" : "smooth" }); }} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
       </Suspense>
 
       <section className="intro" id="inicio">
@@ -138,7 +155,17 @@ export default function App() {
           <button className="text-button" type="button" aria-pressed={compactMode === "drive-through"} onClick={() => setCompactMode("drive-through")}>DRIVE-THROUGH · DOS FRENTES</button>
         </div>}
         <div className="hotspot-actions" aria-label="Componentes destacados del sistema">
-          {active.hotspots.map((item, index) => <button className="text-button" key={item.id} type="button" onClick={() => setSelected(item.id)} aria-expanded={selected === item.id}>
+          {active.hotspots.map((item, index) => <button
+            className="text-button"
+            key={item.id}
+            type="button"
+            onClick={(event) => {
+              detailTriggerRef.current = event.currentTarget;
+              setSelected(item.id);
+              if (detailOpen) detailCloseRef.current?.focus({ preventScroll: true });
+            }}
+            aria-expanded={selected === item.id}
+          >
             {index === 0 ? "EXPLORAR " : "VER "}{item.title.toUpperCase()} <ArrowUpRight size={15} />
           </button>)}
         </div>
@@ -167,10 +194,22 @@ export default function App() {
       </div>
 
       {hotspot && (
-        <aside className="detail-panel" role="dialog" aria-modal="false" aria-labelledby="detail-title">
+        <aside
+          className="detail-panel"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="detail-title"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              closeDetail();
+            }
+          }}
+        >
           <div className="panel-head">
             <span><Layers3 size={15} /> DETALLE DEL SISTEMA</span>
-            <button type="button" onClick={() => setSelected(null)} aria-label="Cerrar detalle"><X /></button>
+            <button ref={detailCloseRef} type="button" onClick={closeDetail} aria-label="Cerrar detalle"><X /></button>
           </div>
           <div className="hotspot-tabs" role="tablist" aria-label="Componentes del sistema">
             {active.hotspots.map((item) => <button key={item.id} type="button" role="tab" aria-selected={selected === item.id} className={selected === item.id ? "active" : ""} onClick={() => setSelected(item.id)}>{item.title}</button>)}
