@@ -35,3 +35,6 @@
   .detail-panel{right:3vw;bottom:calc(88px + env(safe-area-inset-bottom));width:94vw;max-height:55svh;padding:14px}
   .zone-nav button{flex-basis:27vw;min-width:27vw}
 }
+
+.journey.is-scrolling .scroll-marker{opacity:0}.journey.is-scrolling .scene canvas{pointer-events:auto}
+@media(max-width:850px){.zone-arrows{bottom:248px}}
