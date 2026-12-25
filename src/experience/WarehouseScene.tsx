@@ -625,7 +625,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     const render=()=>{
       raf=0;
       const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;
-      const zoneIndex=Math.min(zoneCount-1,Math.floor(progress*zoneCount));
+      const zoneIndex=Math.max(0,Math.round(progress*zoneCount)-1);
       groups.forEach((group,index)=>{group.visible=index>=p*zoneCount-1.5;});
       camera.position.copy(path.getPoint(p));
       camera.lookAt(aim.getPoint(p));
@@ -651,9 +651,9 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
       onUpdate:()=>{
         progress=state.p;
         queue();
-        callback.current(storageSystems[Math.min(zoneCount-1,Math.floor(progress*zoneCount))].id);
+        callback.current(storageSystems[Math.max(0,Math.round(progress*zoneCount)-1)].id);
       },
-      scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true},
+      scrollTrigger:{trigger:"#scroll-runway",start:"top bottom",end:"bottom bottom",scrub:1,invalidateOnRefresh:true},
     });
     const raycaster=new THREE.Raycaster();
     const pointer=new THREE.Vector2();
