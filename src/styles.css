@@ -60,3 +60,6 @@
  .scene-camera-controls{top:96px;right:3vw}
  .scene-camera-views{max-width:78vw}
 }
+
+.component-panel{max-height:68vh;overflow:auto}.scene-part-list{display:grid;gap:5px;max-height:190px;overflow:auto;margin:16px 0}.scene-part-row{display:grid;grid-template-columns:1fr 38px;gap:5px}.scene-part-row button{min-height:34px;border:1px solid #17242b35;background:#eef1ed;color:#52636a;text-align:left;padding:7px 9px;font-size:10px}.scene-part-row button.active{border-color:#9d1f2b;color:#17242b;background:#9d1f2b0d}.scene-part-row .scene-part-visibility{display:grid;place-items:center;padding:0;text-align:center}.scene-explode-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;border:1px solid #9d1f2b;background:#9d1f2b;color:#fff;font:9px 'DM Mono',monospace;letter-spacing:.7px}.scene-explode-button[aria-pressed=true]{background:#17242b;border-color:#17242b}
+@media(max-width:850px){.component-panel{max-height:55svh}.scene-part-list{max-height:125px}.scene-part-row button{min-height:32px;font-size:9px}}

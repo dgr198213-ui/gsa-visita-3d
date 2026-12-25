@@ -3,13 +3,15 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
+import { getScenePart, getSceneParts, systemPalettes, type ScenePartKind } from "../data/sceneParts";
 import { hotspotAnchors } from "./hotspotAnchors";
 import { createUprightPerforations } from "./perforationInstances";
 import { createSceneCameraNavigation } from "./sceneCameraNavigation";
 import { zoneIndexFromProgress } from "./zoneProgress";
 gsap.registerPlugin(ScrollTrigger);
 
-type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
+type SceneSelection = { systemId: StorageSystemId; kind: ScenePartKind; meshId: string | null } | null;
+type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void; onPartSelect: (systemId: StorageSystemId, kind: ScenePartKind, meshId: string | null) => void; selectedPart: SceneSelection; hiddenPartIds: string[]; exploded: boolean; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: 0x31566a, metalness: .55, roughness: .4 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x243b49, metalness: .5, roughness: .45 }),
@@ -25,6 +27,10 @@ const M = {
 };
 const geo = new THREE.BoxGeometry(1, 1, 1);
 const cyl = new THREE.CylinderGeometry(.5, .5, 1, 12);
+const partMaterials: Array<[THREE.Material, ScenePartKind]> = [
+  [M.blue, "structure"], [M.orange, "primary"], [M.yellow, "safety"], [M.dark, "hardware"],
+  [M.wood, "cargo"], [M.box, "cargo"], [M.box2, "cargo"], [M.green, "cargo"],
+];
 const pendingPerforations = new WeakMap<THREE.Object3D, THREE.Matrix4[]>();
 const pendingPerforationParents = new Set<THREE.Object3D>();
 const perforationDummy = new THREE.Object3D();
@@ -61,6 +67,9 @@ function box(p: THREE.Object3D, m: THREE.Material, x: number, y: number, z: numb
 function roller(p: THREE.Object3D, x: number, y: number, z: number, length: number, radius = .07) {
   const o = new THREE.Mesh(cyl, M.zinc); o.position.set(x,y,z); o.scale.set(radius*2,length,radius*2); o.rotation.z = Math.PI/2; o.castShadow = true; p.add(o);
 }
+function anchorBolt(p:THREE.Object3D,x:number,y:number,z:number) {
+  const o=new THREE.Mesh(cyl,M.dark);o.position.set(x,y,z);o.scale.set(.035,.12,.035);o.castShadow=true;p.add(o);
+}
 function strut(p: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, m: THREE.Material, thick = .06) {
   const d = b.clone().sub(a); const o = new THREE.Mesh(new THREE.BoxGeometry(thick,d.length(),thick),m);
   o.position.copy(a.clone().add(b).multiplyScalar(.5)); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); o.castShadow=true; p.add(o);
@@ -69,7 +78,7 @@ function upright(p:THREE.Object3D,x:number,z:number,height=6.2) {
   box(p,M.blue,x,height/2,z,.095,height,.075);
   queueUprightPerforations(p, x, z, height);
   box(p,M.zinc,x,.055,z,.34,.11,.28);
-  [-.09,.09].forEach(dx=>box(p,M.dark,x+dx,.025,z,.035,.05,.035));
+  [-.12,.12].forEach(dx=>[-.085,.085].forEach(dz=>anchorBolt(p,x+dx,.055,z+dz)));
 }
 function beam(p:THREE.Object3D,x:number,y:number,z:number,length:number) {
   box(p,M.orange,x,y,z,length,.105,.075);
@@ -77,6 +86,75 @@ function beam(p:THREE.Object3D,x:number,y:number,z:number,length:number) {
     box(p,M.orange,x+dx,y-.02,z,.11,.2,.08);
     for(let n=0;n<3;n++) box(p,M.dark,x+dx,y-.07+n*.045,z+.044,.018,.018,.009);
   });
+}
+
+function organizeSystemParts(group: THREE.Group, systemId: StorageSystemId) {
+  const parts = new Map<ScenePartKind, THREE.Group>();
+  const themedMaterials = new Map<ScenePartKind, THREE.MeshStandardMaterial>();
+  const meshes: THREE.Mesh[] = [];
+  group.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const material = Array.isArray(object.material) ? object.material[0] : object.material;
+    let kind = partMaterials.find(([partMaterial]) => partMaterial === material)?.[1];
+    if (material === M.zinc) kind = object.geometry.type === "CylinderGeometry" ? "rolling" : "bracing";
+    if (!kind) return;
+    object.userData.partKind = kind;
+    meshes.push(object);
+  });
+  for (const mesh of meshes) {
+    const kind = mesh.userData.partKind as ScenePartKind;
+    if (kind === "structure" || kind === "primary") {
+      const source = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      if (source instanceof THREE.MeshStandardMaterial) {
+        let themed = themedMaterials.get(kind);
+        if (!themed) {
+          themed = source.clone();
+          themed.color.setHex(systemPalettes[systemId][kind]);
+          themedMaterials.set(kind, themed);
+        }
+        mesh.material = themed;
+      }
+    }
+    let partGroup = parts.get(kind);
+    if (!partGroup) {
+      partGroup = new THREE.Group();
+      partGroup.name = `${systemId}-${kind}`;
+      partGroup.userData = { kind, basePosition: new THREE.Vector3() };
+      parts.set(kind, partGroup);
+      group.add(partGroup);
+    }
+    partGroup.attach(mesh);
+    mesh.userData.systemId = systemId;
+  }
+  group.updateMatrixWorld(true);
+  for (const [kind, partGroup] of parts) {
+    const bounds = new THREE.Box3().setFromObject(partGroup);
+    const systemParts = getSceneParts(systemId);
+    partGroup.userData.label = getScenePart(systemId, kind)?.title ?? kind;
+    partGroup.userData.boundsCenter = bounds.getCenter(new THREE.Vector3()).sub(group.position);
+    partGroup.userData.partId = `${systemId}:${kind}`;
+    partGroup.userData.available = systemParts.some((part) => part.kind === kind);
+    if (!partGroup.userData.available) partGroup.visible = false;
+  }
+  return parts;
+}
+
+function setPartHighlight(mesh: THREE.Mesh, active: boolean) {
+  if (active) {
+    if (!mesh.userData.highlightMaterial) {
+      const original = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const highlight = original.clone();
+      if (highlight instanceof THREE.MeshStandardMaterial) {
+        highlight.emissive.set(0xef7138);
+        highlight.emissiveIntensity = .85;
+      }
+      mesh.userData.highlightMaterial = highlight;
+      mesh.userData.originalMaterial = mesh.material;
+    }
+    mesh.material = mesh.userData.highlightMaterial as THREE.Material;
+  } else if (mesh.userData.originalMaterial) {
+    mesh.material = mesh.userData.originalMaterial as THREE.Material | THREE.Material[];
+  }
 }
 // Piezas base APR (unidades en metros, proporciones ilustrativas).
 const APR = { bay: 2.7, depth: 1.1, height: 6.0, brace: .55 };
@@ -336,6 +414,7 @@ function mobile(g:THREE.Group) {
       rackFrame(block,u,0);
       box(block,M.blue,u,-.09,0,.34,.14,APR.depth+.08);
       [-.42,.42].forEach(dz=>box(block,M.dark,u,-.17,dz,.24,.12,.16));
+      [-.42,.42].forEach(dz=>roller(block,u,-.14,dz,.38,.09));
     });
     for(let m=0;m<modules;m++){
       const cx=-half+(m+.5)*APR.bay;
@@ -356,6 +435,7 @@ function satellite(p:THREE.Object3D,x:number,y:number,z:number) {
   box(p,M.orange,x,y-.11,z,.56,.11,1.05);
   box(p,M.dark,x,y-.047,z,.46,.016,.9);
   [-.29,.29].forEach(dx=>[-.36,.36].forEach(dz=>box(p,M.dark,x+dx,y-.15,z+dz,.06,.11,.16)));
+  [-.24,.24].forEach(dx=>[-.36,.36].forEach(dz=>roller(p,x+dx,y-.15,z+dz,.1,.07)));
   [-.53,.53].forEach(dz=>box(p,M.yellow,x,y-.11,z+dz,.5,.06,.03));
 }
 function shuttle(g:THREE.Group) {
@@ -465,6 +545,7 @@ function autoportant(g:THREE.Group) {
   });
   box(g,M.zinc,-4.36,3.75,-1.5,.06,7.5,2.7);
   for(let i=0;i<8;i++){const x=-4.3+8.6*(i+.5)/8,top=roofY(x)+.1;box(g,M.zinc,x,top/2,-2.92,1.05,top,.05);}
+  [-3.6,3.6].forEach(x=>[-2.8,2.8].forEach(z=>box(g,M.yellow,x,.32,z,.24,.64,.24)));
 }
 function shell(s:THREE.Scene) {
   box(s,M.floor,0,-.28,-9,52,.55,150);
@@ -474,18 +555,31 @@ function shell(s:THREE.Scene) {
   box(s,M.yellow,0,.015,-9,3.2,.03,142);
   for(let z=55;z>=-73;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
-export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspot,reduced,compactMode}:Props) {
+export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelect,selectedPart,hiddenPartIds,exploded,focusHotspot,reduced,compactMode}:Props) {
   const host=useRef<HTMLDivElement>(null);
   const callback=useRef(onZoneChange);
   const hotspotSelect=useRef(onHotspotSelect);
+  const partSelect=useRef(onPartSelect);
+  const selectedPartRef=useRef(selectedPart);
+  const hiddenPartsRef=useRef(hiddenPartIds);
+  const explodedRef=useRef(exploded);
   const reducedMotion=useRef(reduced);
   const queueRef=useRef<()=>void>(()=>{});
   callback.current=onZoneChange;
   hotspotSelect.current=onHotspotSelect;
+  partSelect.current=onPartSelect;
+  selectedPartRef.current=selectedPart;
+  hiddenPartsRef.current=hiddenPartIds;
+  explodedRef.current=exploded;
   const focusRef=useRef(focusHotspot);
   focusRef.current=focusHotspot;
   useEffect(()=>{reducedMotion.current=reduced;},[reduced]);
-  useEffect(()=>{queueRef.current();},[focusHotspot]);
+  useEffect(()=>{queueRef.current();},[focusHotspot,selectedPart,hiddenPartIds,exploded]);
+  useEffect(()=>{
+    if(!selectedPart)return;
+    const canvas=host.current?.querySelector("canvas");
+    if(canvas)canvas.style.pointerEvents="auto";
+  },[selectedPart]);
   useEffect(()=>{
     const root=host.current;
     if(!root)return;
@@ -554,6 +648,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     const hotspotRingMaterial=new THREE.MeshBasicMaterial({color:0xef7138,transparent:true,opacity:.95});
     const hotspotNodes:THREE.Mesh[]=[];
     const groups:THREE.Group[]=[];
+    const componentGroups: Map<ScenePartKind, THREE.Group>[] = [];
     const bounds:THREE.Box3[]=[];
     builders.forEach((build,i)=>{
       const x=xs[i],z=zs[i];
@@ -562,6 +657,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
       scene.add(group);
       build(group);
       for(const parent of pendingPerforationParents)flushUprightPerforations(parent);
+      componentGroups.push(organizeSystemParts(group, storageSystems[i].id));
       groups.push(group);
       bounds.push(new THREE.Box3().setFromObject(group));
       for(const [hotspotId,position] of Object.entries(hotspotAnchors[storageSystems[i].id])){
@@ -626,11 +722,48 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
 
     const zoneCount=storageSystems.length;
     let progress=0,raf=0;
+    let highlightedKey="";
+    let highlightedMeshes:THREE.Mesh[]=[];
     const render=()=>{
       raf=0;
       const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;
       const zoneIndex=zoneIndexFromProgress(progress,zoneCount);
+      renderer.domElement.style.pointerEvents=selectedPartRef.current||navigation?.isFree()?"auto":"";
       groups.forEach((group,index)=>{group.visible=index>=p*zoneCount-1.5;});
+      componentGroups.forEach((parts,index)=>{
+        const systemId=storageSystems[index].id;
+        for(const [kind,partGroup] of parts){
+          const key=`${systemId}:${kind}`;
+          partGroup.visible=Boolean(partGroup.userData.available)&&!hiddenPartsRef.current.includes(key);
+          const base=partGroup.userData.basePosition as THREE.Vector3;
+          if(explodedRef.current&&index===zoneIndex){
+            const direction=(partGroup.userData.boundsCenter as THREE.Vector3).clone();
+            if(direction.lengthSq()<.001)direction.set(kind==="structure"?-1:1,kind==="safety"?1:0,kind==="cargo"?-1:1);
+            partGroup.position.copy(base).addScaledVector(direction.normalize(),1.15);
+          } else {
+            partGroup.position.copy(base);
+          }
+        }
+      });
+      const selection=selectedPartRef.current;
+      const selectionKey=selection?`${selection.systemId}:${selection.kind}:${selection.meshId??"all"}`:"";
+      if(selectionKey!==highlightedKey){
+        highlightedMeshes.forEach((mesh)=>setPartHighlight(mesh,false));
+        highlightedMeshes=[];
+        highlightedKey=selectionKey;
+        if(selection&&selection.systemId===storageSystems[zoneIndex].id){
+          const partGroup=componentGroups[zoneIndex].get(selection.kind);
+          if(partGroup){
+            partGroup.traverse((object)=>{
+              if(!(object instanceof THREE.Mesh))return;
+              if(!selection.meshId||object.uuid===selection.meshId){
+                setPartHighlight(object,true);
+                highlightedMeshes.push(object);
+              }
+            });
+          }
+        }
+      }
       if (navigation?.isFree()) {
         navigation.update();
       } else {
@@ -686,18 +819,36 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     });
     const raycaster=new THREE.Raycaster();
     const pointer=new THREE.Vector2();
-    const onPointerUp=(event:PointerEvent)=>{
+    let pointerDown:{id:number;x:number;y:number}|null=null;
+    const onPointerDown=(event:PointerEvent)=>{
       if(event.button!==0)return;
+      pointerDown={id:event.pointerId,x:event.clientX,y:event.clientY};
+    };
+    const onPointerUp=(event:PointerEvent)=>{
+      if(event.button!==0||!pointerDown||pointerDown.id!==event.pointerId)return;
+      const distance=Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);
+      pointerDown=null;
+      if(distance>8)return;
       const rect=renderer.domElement.getBoundingClientRect();
       pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
       pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
       raycaster.setFromCamera(pointer,camera);
       const hit=raycaster.intersectObjects(hotspotNodes.filter(node=>node.visible),false)[0];
+      const zoneIndex=zoneIndexFromProgress(progress,storageSystems.length);
+      const partHit=raycaster.intersectObject(groups[zoneIndex],true).find((intersection)=>intersection.object instanceof THREE.Mesh
+        && !hiddenPartsRef.current.includes(`${storageSystems[zoneIndex].id}:${intersection.object.userData.partKind}`));
+      if(partHit&&partHit.object instanceof THREE.Mesh){
+        partSelect.current(storageSystems[zoneIndex].id,partHit.object.userData.partKind as ScenePartKind,partHit.object.uuid);
+        return;
+      }
       if(!hit)return;
       const data=hit.object.userData as {systemId:StorageSystemId;hotspotId:string};
       hotspotSelect.current(data.systemId,data.hotspotId);
     };
+    const onPointerCancel=()=>{pointerDown=null;};
+    renderer.domElement.addEventListener("pointerdown",onPointerDown);
     renderer.domElement.addEventListener("pointerup",onPointerUp);
+    renderer.domElement.addEventListener("pointercancel",onPointerCancel);
     const resize=()=>{
       if(!root.isConnected)return;
       camera.aspect=root.clientWidth/root.clientHeight;
@@ -720,7 +871,9 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
       tween.kill();
       cancelAnimationFrame(raf);
       renderer.domElement.removeEventListener("webglcontextlost",lost);
+      renderer.domElement.removeEventListener("pointerdown",onPointerDown);
       renderer.domElement.removeEventListener("pointerup",onPointerUp);
+      renderer.domElement.removeEventListener("pointercancel",onPointerCancel);
       scene.traverse(object=>{
         if(object instanceof THREE.Mesh){
           object.geometry.dispose();
