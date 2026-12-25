@@ -6,6 +6,7 @@ import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 import { hotspotAnchors } from "./hotspotAnchors";
 import { createUprightPerforations } from "./perforationInstances";
 import { createSceneCameraNavigation } from "./sceneCameraNavigation";
+import { zoneIndexFromProgress } from "./zoneProgress";
 gsap.registerPlugin(ScrollTrigger);
 
 type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
@@ -628,7 +629,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     const render=()=>{
       raf=0;
       const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;
-      const zoneIndex=Math.max(0,Math.round(progress*zoneCount)-1);
+      const zoneIndex=zoneIndexFromProgress(progress,zoneCount);
       groups.forEach((group,index)=>{group.visible=index>=p*zoneCount-1.5;});
       if (navigation?.isFree()) {
         navigation.update();
@@ -679,7 +680,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
       onUpdate:()=>{
         progress=state.p;
         queue();
-        if (!navigation?.isFree()) callback.current(storageSystems[Math.max(0,Math.round(progress*zoneCount)-1)].id);
+        if (!navigation?.isFree()) callback.current(storageSystems[zoneIndexFromProgress(progress,zoneCount)].id);
       },
       scrollTrigger:{trigger:"#scroll-runway",start:"top bottom",end:"bottom bottom",scrub:1,invalidateOnRefresh:true},
     });
