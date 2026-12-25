@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Layers3, MapPin, X } from "lucide-react";
 import { storageSystems, type StorageSystemId } from "./data/storageSystems";
 
@@ -15,16 +15,46 @@ const technicalViews = [
 
 type TechnicalView = "plant" | "elevation" | "profile" | "section" | "detail" | "layout";
 
+function handleTabKeyDown(
+  event: KeyboardEvent<HTMLButtonElement>,
+  currentIndex: number,
+  count: number,
+  activate: (index: number) => void,
+) {
+  let nextIndex = currentIndex;
+  if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (currentIndex + 1) % count;
+  else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (currentIndex - 1 + count) % count;
+  else if (event.key === "Home") nextIndex = 0;
+  else if (event.key === "End") nextIndex = count - 1;
+  else return;
+
+  event.preventDefault();
+  const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+  tabs?.[nextIndex]?.focus();
+  activate(nextIndex);
+}
+
 function TechnicalLayer({ system, view, onViewChange }: { system: typeof storageSystems[number]; view: TechnicalView; onViewChange: (view: TechnicalView) => void }) {
   const labels: Record<TechnicalView, string> = { plant: "PLANTA", elevation: "ALZADO", profile: "PERFIL", section: "SECCIÓN", detail: "DETALLE", layout: "LAYOUT" };
   return <section className="technical-layer" aria-labelledby="technical-layer-title">
     <div className="technical-layer-head">
       <div><p className="eyebrow">CAPA TÉCNICA · {system.number}</p><h2 id="technical-layer-title">{system.name}</h2><p>Esquema conceptual de representación. No está a escala ni sustituye un plano de proyecto.</p></div>
       <div className="technical-tabs" role="tablist" aria-label="Vistas técnicas">
-        {(Object.keys(labels) as TechnicalView[]).map((key) => <button key={key} type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => onViewChange(key)}>{labels[key]}</button>)}
+        {(Object.keys(labels) as TechnicalView[]).map((key, index, keys) => <button
+          key={key}
+          id={`technical-tab-${key}`}
+          type="button"
+          role="tab"
+          aria-selected={view === key}
+          aria-controls="technical-panel"
+          tabIndex={view === key ? 0 : -1}
+          className={view === key ? "active" : ""}
+          onClick={() => onViewChange(key)}
+          onKeyDown={(event) => handleTabKeyDown(event, index, keys.length, (next) => onViewChange(keys[next]))}
+        >{labels[key]}</button>)}
       </div>
     </div>
-    <div className="technical-layer-body">
+    <div className="technical-layer-body" id="technical-panel" role="tabpanel" aria-labelledby={`technical-tab-${view}`} tabIndex={0}>
       <svg className="technical-svg" viewBox="0 0 720 280" role="img" aria-label={`${labels[view]} conceptual de ${system.name}`}>
         <rect x="12" y="12" width="696" height="256" fill="none" stroke="currentColor" strokeOpacity=".25" />
         {view === "plant" && <>
@@ -227,12 +257,25 @@ export default function App() {
             <button ref={detailCloseRef} type="button" onClick={closeDetail} aria-label="Cerrar detalle"><X /></button>
           </div>
           <div className="hotspot-tabs" role="tablist" aria-label="Componentes del sistema">
-            {active.hotspots.map((item) => <button key={item.id} type="button" role="tab" aria-selected={selected === item.id} className={selected === item.id ? "active" : ""} onClick={() => setSelected(item.id)}>{item.title}</button>)}
+            {active.hotspots.map((item, index, items) => <button
+              key={item.id}
+              id={`component-tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected === item.id}
+              aria-controls="component-panel"
+              tabIndex={selected === item.id ? 0 : -1}
+              className={selected === item.id ? "active" : ""}
+              onClick={() => setSelected(item.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index, items.length, (next) => setSelected(items[next].id))}
+            >{item.title}</button>)}
           </div>
-          <h3 id="detail-title">{hotspot.title}</h3>
-          <p>{hotspot.text}</p>
-          <hr />
-          <p className="small-note">Descripción conceptual. La configuración definitiva depende de las condiciones de cada instalación.</p>
+          <div id="component-panel" role="tabpanel" aria-labelledby={`component-tab-${hotspot.id}`} tabIndex={0}>
+            <h3 id="detail-title">{hotspot.title}</h3>
+            <p>{hotspot.text}</p>
+            <hr />
+            <p className="small-note">Descripción conceptual. La configuración definitiva depende de las condiciones de cada instalación.</p>
+          </div>
         </aside>
       )}
 
