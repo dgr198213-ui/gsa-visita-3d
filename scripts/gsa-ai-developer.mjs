@@ -1,12 +1,34 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
 
 const apiKey = process.env.OPENAI_API_KEY;
 const model = process.env.OPENAI_MODEL;
 const task = process.env.GSA_TASK;
 if (!apiKey || !model || !task) throw new Error("Faltan OPENAI_API_KEY, OPENAI_MODEL o GSA_TASK.");
 const run = (cmd, args, opts={}) => execFileSync(cmd, args, { encoding:"utf8", stdio:["ignore","pipe","pipe"], ...opts });
+const normalize = value => value.replace(/\s+/g, " ").trim();
+const taskFingerprint = createHash("sha256").update(normalize(task)).digest("hex");
+const runId = process.env.GITHUB_RUN_ID;
+const runAttempt = process.env.GITHUB_RUN_ATTEMPT;
+if (!runId || !runAttempt) throw new Error("Faltan GITHUB_RUN_ID o GITHUB_RUN_ATTEMPT.");
+const branch = `ai/gsa-visita-3d-${runId}-${runAttempt}-${taskFingerprint.slice(0,8)}`;
+
+// Idempotencia: no gastar créditos si ya existe un PR abierto para esta tarea.
+const openPrs = JSON.parse(run("gh", ["pr","list","--state","open","--base","main","--json","number,title,body,headRefName"]));
+const duplicate = openPrs.find(pr =>
+  pr.body?.includes(`<!-- gsa-ai-task:${taskFingerprint} -->`) ||
+  (pr.body && normalize(pr.body).includes(normalize(task)))
+);
+if (duplicate) {
+  console.log(JSON.stringify({ skipped:true, reason:"duplicate-open-pr", pullRequest:duplicate.number, url:`https://github.com/${process.env.GITHUB_REPOSITORY}/pull/${duplicate.number}` }));
+  process.exit(0);
+}
+if (run("git", ["ls-remote","--heads","origin",`refs/heads/${branch}`]).trim()) {
+  throw new Error(`La rama ${branch} ya existe; se detiene antes de consumir créditos.`);
+}
+
 const tracked = run("git", ["ls-files"]).trim().split("\n").filter(Boolean);
 const allowed = tracked.filter(p => /^(src|tests?|docs|public)\//.test(p) && /\.(tsx?|jsx?|css|md|json|svg)$/.test(p));
 let budget = 85000, context = [];
@@ -41,9 +63,12 @@ const data = await response.json();
 const text = (data.output ?? []).flatMap(x => x.content ?? []).filter(x => x.type === "output_text").map(x => x.text).join("\n").trim();
 if (!text || text === "NO_SAFE_PATCH") throw new Error("El agente no ha producido un parche seguro.");
 const patch = text.replace(/^\`\`\`diff\s*/,"").replace(/^\`\`\`\s*$/,"").trim() + "\n";
-const paths = [...patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(m=>m[1]);
-if (!paths.length || patch.includes("+++ /dev/null") || paths.some(p => p.startsWith("/") || p.split("/").includes("..") || !/^(src|tests?|docs|public)\//.test(p))) {
-  throw new Error("El parche contiene rutas fuera del ámbito permitido.");
+const oldPaths = [...patch.matchAll(/^--- a\/(.+)$/gm)].map(m=>m[1]);
+const newPaths = [...patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(m=>m[1]);
+const paths = [...new Set([...oldPaths, ...newPaths])];
+const isAllowedPath = p => !p.startsWith("/") && !p.split("/").includes("..") && /^(src|tests?|docs|public)\//.test(p);
+if (!newPaths.length || patch.includes("+++ /dev/null") || paths.some(p => !isAllowedPath(p))) {
+  throw new Error("El parche contiene rutas fuera del ámbito permitido o intenta borrar archivos.");
 }
 const patchFile = resolve(".gsa-ai.patch");
 writeFileSync(patchFile, patch, { mode:0o600 });
@@ -52,23 +77,34 @@ writeFileSync(patchFile, patch, { mode:0o600 });
 run("git", ["apply","--recount","--check",patchFile]);
 run("git", ["apply","--recount",patchFile]);
 unlinkSync(patchFile);
-const changed = run("git", ["status","--short"]).trim();
-if (!changed) throw new Error("El parche no ha modificado ningún archivo.");
-const branch = `ai/gsa-visita-3d-${process.env.GITHUB_RUN_ID ?? Date.now()}`;
+const changedPaths = [...new Set([
+  ...run("git", ["diff","--name-only"]).trim().split("\n"),
+  ...run("git", ["ls-files","--others","--exclude-standard"]).trim().split("\n")
+].filter(Boolean))];
+if (!changedPaths.length) throw new Error("El parche no ha modificado ningún archivo.");
+if (changedPaths.some(p => !isAllowedPath(p))) {
+  throw new Error(`El parche ha producido cambios fuera del ámbito permitido: ${changedPaths.filter(p => !isAllowedPath(p)).join(", ")}`);
+}
+const changed = changedPaths.map(p => `- ${p}`).join("\n");
 run("git", ["checkout","-b",branch]);
-run("npm", ["test","--","--passWithNoTests"]);
+run("npm", ["test"]);
 run("npm", ["run","lint"]);
 run("npm", ["run","build"]);
 run("git", ["config","user.name","github-actions[bot]"]);
 run("git", ["config","user.email","41898282+github-actions[bot]@users.noreply.github.com"]);
-run("git", ["add","-A"]);
-run("git", ["commit","-m","feat(ai): GSA Visita 3D improvement"]);
+run("git", ["add","--",...changedPaths]);
+const stagedPaths = run("git", ["diff","--cached","--name-only"]).trim().split("\n").filter(Boolean);
+if (!stagedPaths.length || stagedPaths.some(p => !isAllowedPath(p))) {
+  throw new Error("El área preparada contiene rutas vacías o fuera del ámbito permitido.");
+}
+run("git", ["commit","-m","feat(ai): GSA Visita 3D improvement","-m",`GSA-AI-Task: ${taskFingerprint}`]);
 run("git", ["push","origin",branch]);
 const title = `GSA Visita 3D: mejora asistida por IA`;
 const body = [
   "## Tarea solicitada", task,
   "## Archivos modificados", changed,
   "## Validaciones", "- npm test: correcto", "- npm run lint: correcto", "- npm run build: correcto",
+  `<!-- gsa-ai-task:${taskFingerprint} -->`,
   "## Trazabilidad", `- Modelo: ${model}`, `- Tokens entrada/salida: ${data.usage?.input_tokens ?? "N/D"} / ${data.usage?.output_tokens ?? "N/D"}`,
   "- Revisión humana obligatoria antes de fusionar."
 ].join("\n");
