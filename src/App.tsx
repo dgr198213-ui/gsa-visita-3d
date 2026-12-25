@@ -34,9 +34,14 @@ function handleTabKeyDown(
   activate(nextIndex);
 }
 
-function TechnicalLayer({ system, view, onViewChange }: { system: typeof storageSystems[number]; view: TechnicalView; onViewChange: (view: TechnicalView) => void }) {
+function TechnicalLayer({ system, systems, view, onViewChange, onSystemChange }: { system: typeof storageSystems[number]; systems: typeof storageSystems; view: TechnicalView; onViewChange: (view: TechnicalView) => void; onSystemChange: (id: StorageSystemId) => void }) {
   const labels: Record<TechnicalView, string> = { plant: "PLANTA", elevation: "ALZADO", profile: "PERFIL", section: "SECCIÓN", detail: "DETALLE", layout: "LAYOUT" };
   return <section className="technical-layer" aria-labelledby="technical-layer-title">
+    <nav className="technical-system-selector" aria-label="Fichas de sistemas de almacenaje">
+      {systems.map((item) => <button key={item.id} type="button" aria-pressed={system.id === item.id} className={system.id === item.id ? "active" : ""} onClick={() => onSystemChange(item.id)}>
+        <small>{item.number}</small><span>{item.shortName}</span>
+      </button>)}
+    </nav>
     <div className="technical-layer-head">
       <div><p className="eyebrow">CAPA TÉCNICA · {system.number}</p><h2 id="technical-layer-title">{system.name}</h2><p>Esquema conceptual de representación. No está a escala ni sustituye un plano de proyecto.</p></div>
       <div className="technical-tabs" role="tablist" aria-label="Vistas técnicas">
@@ -97,18 +102,24 @@ export default function App() {
   const [reduced, setReduced] = useState(false);
   const [started, setStarted] = useState(false);
   const [technicalView, setTechnicalView] = useState<TechnicalView>("plant");
+  const [technicalSystemId, setTechnicalSystemId] = useState<StorageSystemId>("conventional");
   const navRef = useRef<HTMLElement>(null);
   const detailCloseRef = useRef<HTMLButtonElement>(null);
   const detailOpenerRef = useRef<HTMLButtonElement | null>(null);
   const selectedSystemRef = useRef<StorageSystemId | null>(null);
   const pendingHotspotZoneRef = useRef<StorageSystemId | null>(null);
   const active = useMemo(() => storageSystems.find((s) => s.id === activeId)!, [activeId]);
+  const technicalSystem = useMemo(() => storageSystems.find((s) => s.id === technicalSystemId)!, [technicalSystemId]);
   const hotspot = active.hotspots.find((h) => h.id === selected);
   const detailOpen = Boolean(hotspot);
 
   useEffect(() => {
     if (detailOpen) detailCloseRef.current?.focus({ preventScroll: true });
   }, [detailOpen]);
+
+  useEffect(() => {
+    setTechnicalSystemId(activeId);
+  }, [activeId]);
 
   useEffect(() => {
     const onScroll = () => setStarted(window.scrollY > window.innerHeight * 0.65);
@@ -297,16 +308,16 @@ export default function App() {
       <section className="info-section">
         <div>
           <p className="eyebrow">CÓMO FUNCIONA</p>
-          <h2>{active.shortName}</h2>
-          <p>{active.operation}</p>
+          <h2>{technicalSystem.shortName}</h2>
+          <p>{technicalSystem.operation}</p>
         </div>
         <div>
           <h3>Aplicaciones habituales</h3>
-          <ul>{active.applications.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul>{technicalSystem.applications.map((x) => <li key={x}>{x}</li>)}</ul>
           <h3>Componentes principales</h3>
-          <ul>{active.components.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul>{technicalSystem.components.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
-        <div className="consideration"><MapPin /><p>{active.considerations}</p></div>
+        <div className="consideration"><MapPin /><p>{technicalSystem.considerations}</p></div>
         <div className="technical-reading">
           <div>
             <p className="eyebrow">LECTURA DEL MODELO</p>
@@ -319,7 +330,7 @@ export default function App() {
         </div>
       </section>
 
-      <TechnicalLayer system={active} view={technicalView} onViewChange={setTechnicalView} />
+      <TechnicalLayer system={technicalSystem} systems={storageSystems} view={technicalView} onViewChange={setTechnicalView} onSystemChange={setTechnicalSystemId} />
 
       <footer><span>GSA · GESTIÓN DE SISTEMAS DE ALMACENAJE</span><span>GEOMETRÍA ILUSTRATIVA · NO ES UN PROYECTO TÉCNICO</span></footer>
     </main>
