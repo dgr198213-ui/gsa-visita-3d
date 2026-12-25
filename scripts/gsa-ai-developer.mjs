@@ -42,7 +42,7 @@ const text = (data.output ?? []).flatMap(x => x.content ?? []).filter(x => x.typ
 if (!text || text === "NO_SAFE_PATCH") throw new Error("El agente no ha producido un parche seguro.");
 const patch = text.replace(/^\`\`\`diff\s*/,"").replace(/^\`\`\`\s*$/,"").trim() + "\n";
 const paths = [...patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(m=>m[1]);
-if (!paths.length || patch.includes("+++ /dev/null") || paths.some(p => p.startsWith("/") || p.split("/").includes("..") || !/^(src|tests?|docs|public)\\//.test(p))) {
+if (!paths.length || patch.includes("+++ /dev/null") || paths.some(p => p.startsWith("/") || p.split("/").includes("..") || !/^(src|tests?|docs|public)\//.test(p))) {
   throw new Error("El parche contiene rutas fuera del ámbito permitido.");
 }
 const patchFile = resolve(".gsa-ai.patch");
