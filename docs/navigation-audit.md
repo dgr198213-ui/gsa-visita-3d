@@ -6,12 +6,13 @@ Revisión estática de `src/App.tsx` y seguimiento de las mejoras.
 
 1. **Gestión del foco del diálogo — implementado.** Al abrir el detalle se enfoca el botón de cierre. Escape cierra el panel y devuelve el foco al disparador HTML o, si no está disponible, al botón de la zona activa. El panel sigue siendo no modal y permite que Tab salga de él.
 2. **Navegación accesible de pestañas — implementada en este cambio.** Las vistas técnicas y el selector de componentes usan activación automática, un único elemento en el orden de Tab (`tabIndex=0`), navegación con flechas izquierda/derecha y teclas Home/End. Cada pestaña referencia su panel con `aria-controls`; cada panel identifica su pestaña con `aria-labelledby`.
-3. **Aislamiento del desplazamiento horizontal y vertical — pendiente.** El efecto de zona activa llama a `scrollIntoView` en cada cambio, incluso cuando se origina al desplazar la visita. La llamada puede desplazar ancestros además de la barra horizontal, mientras los botones de zona controlan el desplazamiento vertical con `window.scrollTo`. No modificar este recorrido hasta comprobarlo en distintos tamaños de pantalla.
+3. **Aislamiento del desplazamiento horizontal y vertical — implementado en este cambio.** Al cambiar la zona activa, la navegación horizontal se centra mediante `scrollTo` sobre el propio elemento `.zone-nav`, solo cuando su contenido desborda el ancho disponible. Se elimina `scrollIntoView`, que podía desplazar también la página y otros ancestros. El desplazamiento vertical de la visita y la cámara 3D no se modifican.
 
 ## Alcance de este cambio
 
-- `src/App.tsx`: patrón de pestañas accesible para las vistas técnicas y los componentes del panel de detalle.
-- No se modifica la cámara, la geometría conceptual, el comportamiento de scroll ni el cierre automático por cambio de zona.
+- `src/App.tsx`: patrón de pestañas accesible y desplazamiento horizontal aislado de la barra de zonas.
+- La barra solo se desplaza horizontalmente cuando desborda; no se invoca `scrollIntoView` ni se desplaza la página desde este efecto.
+- No se modifica la cámara, la geometría conceptual, el cálculo de zonas ni el desplazamiento vertical de la visita.
 - No se añaden dependencias.
 
 ## Comprobaciones manuales pendientes
@@ -31,6 +32,6 @@ Revisión estática de `src/App.tsx` y seguimiento de las mejoras.
 
 ### Desplazamiento
 
-8. En escritorio y móvil, recorrer la visita mediante scroll vertical y comprobar si la navegación horizontal acompaña la zona activa sin desplazar inesperadamente la página. Repetir usando los botones de zona y los marcadores 3D.
+8. En escritorio y móvil, recorrer la visita mediante scroll vertical y comprobar que la barra de zonas acompaña la zona activa sin provocar saltos verticales. En móvil, verificar que solo se desplaza horizontalmente la barra inferior y que la zona activa queda visible. Repetir usando los botones de zona y los marcadores 3D. En escritorio, confirmar que la barra en cuadrícula no altera el scroll de página.
 
 Las comprobaciones de interacción requieren un navegador. CI y las pruebas automatizadas deben ejecutarse en el PR; no sustituyen esta regresión manual.
