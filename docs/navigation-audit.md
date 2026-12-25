@@ -1,24 +1,36 @@
 # Auditoría técnica: navegación de la visita
 
-Revisión estática de `src/App.tsx`. Orden de prioridad:
+Revisión estática de `src/App.tsx` y seguimiento de las mejoras.
 
-1. **El diálogo de componentes no gestiona el foco.** Al abrir la ficha, los controles quedan lejos del disparador en el orden del documento. No hay cierre con Escape ni retorno explícito del foco. Es la prioridad porque afecta al acceso por teclado al contenido contextual de todas las zonas, incluido el acceso mediante HTML sin WebGL.
-2. **Las pestañas anuncian una interacción que no implementan por completo.** Tanto las vistas técnicas como el selector interno de componentes usan `role="tablist"` y `role="tab"`, pero todos los botones quedan en la secuencia de Tab y no se puede recorrer el selector con flechas. Queda pendiente revisar también la asociación de pestañas y paneles.
-3. **La navegación horizontal y el desplazamiento de página no están aislados.** El efecto de zona activa llama a `scrollIntoView` en cada cambio, incluso cuando se origina al desplazar la visita. La llamada puede desplazar ancestros además de la barra horizontal, mientras los botones de zona ya controlan el desplazamiento vertical con `window.scrollTo`. Hay que comprobar si compiten en los distintos tamaños de pantalla antes de cambiar el recorrido.
+## Estado de hallazgos
 
-## Resumen para PR en borrador
+1. **Gestión del foco del diálogo — implementado.** Al abrir el detalle se enfoca el botón de cierre. Escape cierra el panel y devuelve el foco al disparador HTML o, si no está disponible, al botón de la zona activa. El panel sigue siendo no modal y permite que Tab salga de él.
+2. **Navegación accesible de pestañas — implementada en este cambio.** Las vistas técnicas y el selector de componentes usan activación automática, un único elemento en el orden de Tab (`tabIndex=0`), navegación con flechas izquierda/derecha y teclas Home/End. Cada pestaña referencia su panel con `aria-controls`; cada panel identifica su pestaña con `aria-labelledby`.
+3. **Aislamiento del desplazamiento horizontal y vertical — pendiente.** El efecto de zona activa llama a `scrollIntoView` en cada cambio, incluso cuando se origina al desplazar la visita. La llamada puede desplazar ancestros además de la barra horizontal, mientras los botones de zona controlan el desplazamiento vertical con `window.scrollTo`. No modificar este recorrido hasta comprobarlo en distintos tamaños de pantalla.
 
-- `src/App.tsx`: al abrir el detalle se enfoca el botón de cierre. Escape dentro del panel y el botón de cierre devuelven el foco al disparador HTML o, si no está disponible, al botón de la zona activa. El panel sigue siendo no modal y no atrapa el foco.
-- `docs/navigation-audit.md`: hallazgos priorizados y procedimiento de regresión.
-- Alcance: no se modifica el cierre automático por cambio de zona, la geometría conceptual, la cámara ni las vistas técnicas. No se implementan los hallazgos 2 y 3.
+## Alcance de este cambio
 
-## Comprobación pendiente
+- `src/App.tsx`: patrón de pestañas accesible para las vistas técnicas y los componentes del panel de detalle.
+- No se modifica la cámara, la geometría conceptual, el comportamiento de scroll ni el cierre automático por cambio de zona.
+- No se añaden dependencias.
+
+## Comprobaciones manuales pendientes
+
+### Diálogo y foco
 
 1. Con teclado, recorrer la página hasta un componente y abrirlo con Enter o Espacio. Verificar que el foco pasa a «Cerrar detalle» y que el lector de pantalla identifica el diálogo y su título.
-2. Dentro del panel, cambiar de componente y verificar que el foco permanece en el control utilizado. Pulsar Escape: debe cerrarse y el foco debe volver al botón que abrió el panel, no al correspondiente al último componente mostrado.
-3. Repetir el cierre activando «Cerrar detalle». Comprobar que Tab puede salir del panel sin cerrarlo y que Escape fuera del panel no se intercepta.
+2. Dentro del panel, cambiar de componente y verificar que el foco permanece en el control utilizado. Pulsar Escape: debe cerrarse y el foco debe volver al botón que abrió el panel.
+3. Repetir el cierre con «Cerrar detalle». Comprobar que Tab puede salir del panel sin cerrarlo y que Escape fuera del panel no se intercepta.
 4. En móvil, tocar un marcador de la zona activa y cerrar la ficha. Verificar que el foco vuelve al botón de la zona y que el cierre no desplaza la página. Repetir la apertura mediante los botones HTML sin WebGL.
 
-Estos casos requieren un navegador; no se añaden dependencias de prueba. Quedan pendientes `npm test`, `npm run lint`, `npm run build` y la revisión manual anterior.
+### Pestañas
 
-La entrega es un parche: no se ha ejecutado CI ni abierto un PR desde este contexto. El workflow manual documentado en `docs/AI_DEVELOPER.md` abre el borrador si pasan las comprobaciones; la revisión y cualquier fusión quedan fuera de esta entrega.
+5. En «Vistas técnicas», comprobar que Tab entra únicamente en la pestaña seleccionada. Usar ←/→ para cambiar de vista y Home/End para ir a la primera/última. Confirmar que el contenido del panel cambia y que el lector de pantalla anuncia la pestaña y su panel.
+6. Repetir las mismas pruebas en el selector de componentes del diálogo. Confirmar que el panel de contenido queda asociado a la pestaña activa.
+7. Verificar el funcionamiento con teclado en escritorio y con interacción táctil en móvil.
+
+### Desplazamiento
+
+8. En escritorio y móvil, recorrer la visita mediante scroll vertical y comprobar si la navegación horizontal acompaña la zona activa sin desplazar inesperadamente la página. Repetir usando los botones de zona y los marcadores 3D.
+
+Las comprobaciones de interacción requieren un navegador. CI y las pruebas automatizadas deben ejecutarse en el PR; no sustituyen esta regresión manual.
