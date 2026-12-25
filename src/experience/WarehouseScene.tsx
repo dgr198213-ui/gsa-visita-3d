@@ -771,7 +771,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
         camera.lookAt(aim.getPoint(p));
       }
       if (navigation && lastNavigationZone !== zoneIndex) {
-        navigation.setZone(bounds[zoneIndex], lastNavigationZone !== -1);
+        navigation.setZone(bounds[zoneIndex], storageSystems[zoneIndex].id, storageSystems[zoneIndex].hotspots);
         lastNavigationZone = zoneIndex;
       }
       hotspotNodes.forEach(node=>{node.visible=node.userData.zoneIndex===zoneIndex;});
@@ -792,6 +792,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
       root,
       camera,
       canvas: renderer.domElement,
+      onInterestSelect: (systemId, hotspotId) => hotspotSelect.current(systemId, hotspotId),
       onModeChange: (free) => {
         if (free) {
           camera.clearViewOffset();
@@ -804,7 +805,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
       },
       onRender: queue,
     });
-    navigation.setZone(bounds[0]);
+    navigation.setZone(bounds[0], storageSystems[0].id, storageSystems[0].hotspots);
 
     const state={p:0};
     const tween=gsap.to(state,{
