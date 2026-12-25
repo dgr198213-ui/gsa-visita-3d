@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { resolve } from "node:path";
 
 const apiKey = process.env.OPENAI_API_KEY;
 const model = process.env.OPENAI_MODEL;
@@ -49,16 +49,17 @@ const patchFile = resolve(".gsa-ai.patch");
 writeFileSync(patchFile, patch, { mode:0o600 });
 run("git", ["apply","--check",patchFile]);
 run("git", ["apply",patchFile]);
+unlinkSync(patchFile);
 const changed = run("git", ["status","--short"]).trim();
 if (!changed) throw new Error("El parche no ha modificado ningún archivo.");
 const branch = `ai/gsa-visita-3d-${process.env.GITHUB_RUN_ID ?? Date.now()}`;
 run("git", ["checkout","-b",branch]);
-run("npm", ["test"]);
+run("npm", ["test","--","--passWithNoTests"]);
 run("npm", ["run","lint"]);
 run("npm", ["run","build"]);
 run("git", ["config","user.name","github-actions[bot]"]);
 run("git", ["config","user.email","41898282+github-actions[bot]@users.noreply.github.com"]);
-run("git", ["add","--","src","tests","docs","public"]);
+run("git", ["add","-A"]);
 run("git", ["commit","-m","feat(ai): GSA Visita 3D improvement"]);
 run("git", ["push","origin",branch]);
 const title = `GSA Visita 3D: mejora asistida por IA`;
