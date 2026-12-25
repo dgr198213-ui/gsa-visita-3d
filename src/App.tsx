@@ -118,10 +118,6 @@ export default function App() {
   }, [detailOpen]);
 
   useEffect(() => {
-    setTechnicalSystemId(activeId);
-  }, [activeId]);
-
-  useEffect(() => {
     const onScroll = () => setStarted(window.scrollY > window.innerHeight * 0.65);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
