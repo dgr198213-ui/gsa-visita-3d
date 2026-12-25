@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 import { hotspotAnchors } from "./hotspotAnchors";
 import { createUprightPerforations } from "./perforationInstances";
+import { createSceneCameraNavigation } from "./sceneCameraNavigation";
 gsap.registerPlugin(ScrollTrigger);
 
 type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
@@ -582,6 +583,8 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     });
 
     let path!:THREE.CatmullRomCurve3,aim!:THREE.CatmullRomCurve3;
+    let navigation: ReturnType<typeof createSceneCameraNavigation> | null = null;
+    let lastNavigationZone = -1;
     const frameZones=()=>{
       const mobileView=isMobile();
       const tanV=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
@@ -627,8 +630,16 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
       const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;
       const zoneIndex=Math.max(0,Math.round(progress*zoneCount)-1);
       groups.forEach((group,index)=>{group.visible=index>=p*zoneCount-1.5;});
-      camera.position.copy(path.getPoint(p));
-      camera.lookAt(aim.getPoint(p));
+      if (navigation?.isFree()) {
+        navigation.update();
+      } else {
+        camera.position.copy(path.getPoint(p));
+        camera.lookAt(aim.getPoint(p));
+      }
+      if (navigation && lastNavigationZone !== zoneIndex) {
+        navigation.setZone(bounds[zoneIndex], lastNavigationZone !== -1);
+        lastNavigationZone = zoneIndex;
+      }
       hotspotNodes.forEach(node=>{node.visible=node.userData.zoneIndex===zoneIndex;});
       const system=storageSystems[zoneIndex];
       const target=focusRef.current?hotspotAnchors[system.id][focusRef.current]:undefined;
@@ -643,6 +654,23 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     };
     const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
     queueRef.current=queue;
+    navigation = createSceneCameraNavigation({
+      root,
+      camera,
+      canvas: renderer.domElement,
+      onModeChange: (free) => {
+        if (free) {
+          camera.clearViewOffset();
+          camera.updateProjectionMatrix();
+        } else {
+          frameZones();
+          camera.position.copy(path.getPoint(progress));
+          camera.lookAt(aim.getPoint(progress));
+        }
+      },
+      onRender: queue,
+    });
+    navigation.setZone(bounds[0]);
 
     const state={p:0};
     const tween=gsap.to(state,{
@@ -651,7 +679,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
       onUpdate:()=>{
         progress=state.p;
         queue();
-        callback.current(storageSystems[Math.max(0,Math.round(progress*zoneCount)-1)].id);
+        if (!navigation?.isFree()) callback.current(storageSystems[Math.max(0,Math.round(progress*zoneCount)-1)].id);
       },
       scrollTrigger:{trigger:"#scroll-runway",start:"top bottom",end:"bottom bottom",scrub:1,invalidateOnRefresh:true},
     });
@@ -675,7 +703,8 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
       camera.fov=isMobile()?52:43;
       camera.updateProjectionMatrix();
       renderer.setSize(root.clientWidth,root.clientHeight);
-      frameZones();
+      if (navigation?.isFree()) camera.clearViewOffset();
+      else frameZones();
       queue();
     };
     const observer=new ResizeObserver(resize);
@@ -685,6 +714,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,focusHotspo
     renderer.domElement.addEventListener("webglcontextlost",lost);
     return()=>{
       observer.disconnect();
+      navigation?.dispose();
       tween.scrollTrigger?.kill();
       tween.kill();
       cancelAnimationFrame(raf);
