@@ -41,24 +41,31 @@
 
 
 /* Navegación libre de cámara para el showroom 3D */
-.scene-camera-controls{position:absolute;z-index:7;top:132px;right:5vw;display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-width:min(420px,90vw);pointer-events:auto;font-family:'DM Mono',monospace}
+.scene-camera-controls{position:absolute;z-index:7;top:132px;right:5vw;display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-width:min(420px,90vw);max-height:calc(100% - 160px);overflow-y:auto;pointer-events:auto;font-family:'DM Mono',monospace}
 .scene-camera-controls button{border:1px solid #17242b55;background:#f2f4f0ed;color:#17242b;padding:10px 12px;font:9px 'DM Mono',monospace;letter-spacing:.7px;box-shadow:0 3px 14px #17242b12;backdrop-filter:blur(8px)}
 .scene-camera-controls button:hover,.scene-camera-controls button:focus-visible{border-color:#9d1f2b;background:#fff}
 .scene-camera-controls .scene-camera-mode{background:#17242b;color:#fff;border-color:#17242b;font-weight:500}
 .scene-camera-controls .scene-camera-mode:hover,.scene-camera-controls .scene-camera-mode:focus-visible{background:#9d1f2b;border-color:#9d1f2b}
 .scene-camera-views{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:390px}
-.scene-camera-views[hidden]{display:none}
+.scene-camera-views[hidden],.scene-camera-interests[hidden]{display:none}
 .scene-camera-views button{padding:8px 9px;font-size:8px}
 .scene-camera-views .scene-camera-reset{border-color:#9d1f2b;color:#9d1f2b}
+.scene-navigation-hint{max-width:300px;margin:0;color:#52636a;text-align:right;font:8px/1.5 'DM Mono',monospace;letter-spacing:.3px}
+.scene-camera-interests{display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:390px;padding-top:7px;border-top:1px solid #17242b35}
+.scene-camera-interests>span{font:8px 'DM Mono',monospace;letter-spacing:.8px;color:#9d1f2b}
+.scene-camera-interest-list{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.scene-camera-controls .scene-camera-interest-list button{padding:7px 8px;font-size:8px}
 @media(max-width:850px){
  .scene-camera-controls{top:104px;right:4vw;max-width:92vw;gap:5px}
  .scene-camera-controls button{padding:8px 9px;font-size:8px}
+ .scene-camera-controls{max-height:calc(100% - 135px)}
  .scene-camera-views{max-width:min(340px,92vw);gap:4px}
  .scene-camera-views button{padding:7px 8px;font-size:7px}
 }
 @media(max-width:600px) and (orientation:portrait){
  .scene-camera-controls{top:96px;right:3vw}
  .scene-camera-views{max-width:78vw}
+ .scene-camera-interest-list{max-width:78vw}
 }
 
 .component-panel{max-height:68vh;overflow:auto}.scene-part-list{display:grid;gap:5px;max-height:190px;overflow:auto;margin:16px 0}.scene-part-row{display:grid;grid-template-columns:1fr 38px;gap:5px}.scene-part-row button{min-height:34px;border:1px solid #17242b35;background:#eef1ed;color:#52636a;text-align:left;padding:7px 9px;font-size:10px}.scene-part-row button.active{border-color:#9d1f2b;color:#17242b;background:#9d1f2b0d}.scene-part-row .scene-part-visibility{display:grid;place-items:center;padding:0;text-align:center}.scene-explode-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;border:1px solid #9d1f2b;background:#9d1f2b;color:#fff;font:9px 'DM Mono',monospace;letter-spacing:.7px}.scene-explode-button[aria-pressed=true]{background:#17242b;border-color:#17242b}
