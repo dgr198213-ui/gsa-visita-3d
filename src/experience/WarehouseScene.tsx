@@ -82,9 +82,13 @@ function upright(p:THREE.Object3D,x:number,z:number,height=6.2) {
 }
 function beam(p:THREE.Object3D,x:number,y:number,z:number,length:number) {
   box(p,M.orange,x,y,z,length,.105,.075);
-  [-length/2+.055,length/2-.055].forEach(dx=>{
-    box(p,M.orange,x+dx,y-.02,z,.11,.2,.08);
-    for(let n=0;n<3;n++) box(p,M.dark,x+dx,y-.07+n*.045,z+.044,.018,.018,.009);
+  [-1,1].forEach(end=>{
+    const endX=x+end*(length/2-.055);
+    box(p,M.orange,endX,y-.02,z,.11,.2,.1);
+    [-1,1].forEach(side=>{
+      box(p,M.orange,endX,y-.105,z+side*.045,.11,.04,.04);
+      box(p,M.dark,endX+end*.025,y-.015,z+side*.055,.025,.025,.025);
+    });
   });
 }
 
@@ -190,6 +194,14 @@ function conventional(g:THREE.Group) {
     [1.8,4.2].forEach(y=>box(g,M.zinc,x,y,0,.05,.05,.2));
     [-1.29,1.29].forEach(z=>{box(g,M.yellow,x,.2,z,.18,.4,.08);box(g,M.dark,x,.015,z,.24,.03,.14);});
   }
+  [-1,1].forEach(end=>{
+    const x=end*(modules*APR.bay/2+.38);
+    [-.65,.65].forEach(z=>{
+      box(g,M.yellow,x,.31,z,.11,.62,.11);
+      box(g,M.dark,x,.04,z,.24,.08,.24);
+    });
+    box(g,M.yellow,x,.57,0,.11,.1,1.3);
+  });
 }
 function compact(g:THREE.Group, compactMode: "drive-in" | "drive-through" = "drive-through") {
   // Drive-in: calles libres de entrada, ménsulas en los puntales, carriles, atado superior y arriostrado trasero.
@@ -207,7 +219,10 @@ function compact(g:THREE.Group, compactMode: "drive-in" | "drive-through" = "dri
     [0,...levels].forEach((y,level)=>{
       if(level)[-1,1].forEach(side=>{
         box(g,M.orange,cx+side*.37,y-.04,0,.09,.08,5.05);
-        posts.forEach(z=>box(g,M.zinc,cx+side*.535,y-.11,z,.38,.07,.08));
+        posts.forEach(z=>{
+          box(g,M.zinc,cx+side*.535,y-.11,z,.38,.07,.08);
+          strut(g,new THREE.Vector3(cx+side*.35,y-.015,z),new THREE.Vector3(cx+side*.53,y-.18,z),M.zinc,.035);
+        });
       });
       // Se llena desde el fondo (LIFO); algunos huecos delanteros quedan libres.
       const stored=4-((l+level)%3);
@@ -245,7 +260,9 @@ function cantilever(g:THREE.Group) {
       [face+.12,face+arm-.08].forEach(d=>box(g,M.dark,x,.015,side*d,.3,.03,.1));
       levels.forEach(y=>{
         strut(g,new THREE.Vector3(x,y,side*face),new THREE.Vector3(x,y+arm*rise,side*(face+arm)),M.orange,.12);
-        box(g,M.yellow,x,y+arm*rise+.12,side*(face+arm-.03),.09,.14,.06);
+        strut(g,new THREE.Vector3(x,y-.14,side*(face+.04)),new THREE.Vector3(x,y+arm*rise,side*(face+.48)),M.zinc,.05);
+        box(g,M.orange,x,y-.085,side*(face+.22),.13,.12,.34);
+        box(g,M.yellow,x,y+arm*rise+.14,side*(face+arm-.03),.1,.18,.08);
       });
     });
   });
@@ -287,7 +304,11 @@ function dynamic(g:THREE.Group) {
       for(let r=0,z=-3.2;z<=3.21;r++,z+=.2){
         roller(channel,0,0,z,1.03,.045);
         // Rodillos de freno intercalados.
-        if(r%6===3){roller(channel,0,.004,z,.5,.052);box(channel,M.orange,0,-.02,z,.22,.09,.12);}
+        if(r%6===3){
+          [-.3,.3].forEach(dx=>roller(channel,dx,.004,z,.46,.052));
+          box(channel,M.orange,0,-.025,z,.32,.09,.14);
+          box(channel,M.dark,.4,-.07,z,.08,.05,.16);
+        }
       }
       const queue=[2.62,1.22,0,-1.22].slice(0,3+((l+level)%2));
       queue.forEach((z,i)=>euroPallet(channel,0,.047,z,l+level+i));
@@ -391,6 +412,11 @@ function automated(g:THREE.Group) {
   [-.95,.95].forEach(dz=>box(g,M.dark,0,.15,mz+dz,.22,.18,.22));
   [-.72,.72].forEach(dz=>box(g,M.orange,0,height/2+.15,mz+dz,.18,height-.35,.16));
   box(g,M.orange,0,height-.1,mz,.26,.18,1.62);
+  for(let y=.85;y<height-.5;y+=1.35){
+    box(g,M.zinc,0,y,mz,.24,.055,1.34);
+    strut(g,new THREE.Vector3(0,y-.08,mz-.68),new THREE.Vector3(0,y+1.2,mz+.68),M.zinc,.035);
+    strut(g,new THREE.Vector3(0,y-.08,mz+.68),new THREE.Vector3(0,y+1.2,mz-.68),M.zinc,.035);
+  }
   box(g,M.yellow,0,cy-.12,mz,1.2,.1,1.12);
   [-.28,.28].forEach(dz=>box(g,M.zinc,.55,cy-.04,mz+dz,1.5,.05,.12));
   const load=new THREE.Group();load.position.set(.42,cy,mz);load.rotation.y=Math.PI/2;g.add(load);
@@ -410,6 +436,7 @@ function mobile(g:THREE.Group) {
   blocks.forEach((x,n)=>{
     // Misma pieza APR que la convencional, girada 90 grados.
     const block=new THREE.Group();block.position.set(x,base,0);block.rotation.y=Math.PI/2;g.add(block);
+    box(block,M.orange,0,-.22,0,modules*APR.bay+.3,.16,APR.depth+.72);
     frames.forEach(u=>{
       rackFrame(block,u,0);
       box(block,M.blue,u,-.09,0,.34,.14,APR.depth+.08);
@@ -428,15 +455,18 @@ function mobile(g:THREE.Group) {
     box(g,M.green,x,1.34,half+.22,.09,.09,.03);
     box(g,M.orange,x,1.14,half+.22,.11,.11,.04);
     box(g,M.yellow,x,.2,half+.2,1.04,.08,.08);
+    box(g,M.orange,x,.22,-half-.35,.42,.34,.48);
+    box(g,M.dark,x,.22,-half-.6,.22,.24,.08);
   });
 }
 // Carro satélite: rueda por el ala inferior de los dos canales, por debajo de la paleta.
 function satellite(p:THREE.Object3D,x:number,y:number,z:number) {
   box(p,M.orange,x,y-.11,z,.56,.11,1.05);
-  box(p,M.dark,x,y-.047,z,.46,.016,.9);
+  box(p,M.zinc,x,y-.047,z,.46,.016,.9);
   [-.29,.29].forEach(dx=>[-.36,.36].forEach(dz=>box(p,M.dark,x+dx,y-.15,z+dz,.06,.11,.16)));
   [-.24,.24].forEach(dx=>[-.36,.36].forEach(dz=>roller(p,x+dx,y-.15,z+dz,.1,.07)));
   [-.53,.53].forEach(dz=>box(p,M.yellow,x,y-.11,z+dz,.5,.06,.03));
+  [-.2,.2].forEach(dx=>box(p,M.yellow,x+dx,y-.015,z-.43,.07,.055,.035));
 }
 function shuttle(g:THREE.Group) {
   const lanes=3,width=1.45,x0=-(lanes*width)/2,posts=[-3.3,-1.1,1.1,3.3],levels=[.45,2.0,3.55,5.1],height=6.5;
@@ -547,6 +577,29 @@ function autoportant(g:THREE.Group) {
   for(let i=0;i<8;i++){const x=-4.3+8.6*(i+.5)/8,top=roofY(x)+.1;box(g,M.zinc,x,top/2,-2.92,1.05,top,.05);}
   [-3.6,3.6].forEach(x=>[-2.8,2.8].forEach(z=>box(g,M.yellow,x,.32,z,.24,.64,.24)));
 }
+const systemBuilders: Record<StorageSystemId, (group: THREE.Group, compactMode: "drive-in" | "drive-through") => void> = {
+  conventional: group => conventional(group),
+  compact: (group, compactMode) => compact(group, compactMode),
+  cantilever: group => cantilever(group),
+  dynamic: group => dynamic(group),
+  mobile: group => mobile(group),
+  shuttle: group => shuttle(group),
+  mezzanine: group => mezzanine(group),
+  picking: group => picking(group),
+  miniload: group => miniload(group),
+  automated: group => automated(group),
+  autoportant: group => autoportant(group),
+};
+export function createStorageSystemModel(systemId: StorageSystemId, compactMode: "drive-in" | "drive-through" = "drive-through") {
+  const group = new THREE.Group();
+  systemBuilders[systemId](group, compactMode);
+  for (const parent of [...pendingPerforationParents]) {
+    let current: THREE.Object3D | null = parent;
+    while (current && current !== group) current = current.parent;
+    if (current === group) flushUprightPerforations(parent);
+  }
+  return { group, parts: organizeSystemParts(group, systemId) };
+}
 function shell(s:THREE.Scene) {
   box(s,M.floor,0,-.28,-9,52,.55,150);
   box(s,M.dark,0,9.5,-84,52,19,.45);box(s,M.dark,-25.8,9.5,-9,.45,19,150);box(s,M.dark,25.8,9.5,-9,.45,19,150);
@@ -621,19 +674,6 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
     scene.add(fill);
     shell(scene);
 
-    const builders:Array<(group:THREE.Group)=>void>=[
-      conventional,
-      group=>compact(group,compactMode),
-      cantilever,
-      dynamic,
-      mobile,
-      shuttle,
-      mezzanine,
-      picking,
-      miniload,
-      automated,
-      autoportant,
-    ];
     const zs=[48,36,24,12,0,-12,-24,-36,-48,-60,-72];
     const xs=[-12,12,-12,12,-12,12,-12,12,-12,12,0];
     const marker=new THREE.Mesh(new THREE.TorusGeometry(.58,.055,10,32),M.yellow);
@@ -650,14 +690,12 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
     const groups:THREE.Group[]=[];
     const componentGroups: Map<ScenePartKind, THREE.Group>[] = [];
     const bounds:THREE.Box3[]=[];
-    builders.forEach((build,i)=>{
+    storageSystems.forEach((system,i)=>{
       const x=xs[i],z=zs[i];
-      const group=new THREE.Group();
+      const { group, parts } = createStorageSystemModel(system.id, compactMode);
       group.position.set(x,0,z);
       scene.add(group);
-      build(group);
-      for(const parent of pendingPerforationParents)flushUprightPerforations(parent);
-      componentGroups.push(organizeSystemParts(group, storageSystems[i].id));
+      componentGroups.push(parts);
       groups.push(group);
       bounds.push(new THREE.Box3().setFromObject(group));
       for(const [hotspotId,position] of Object.entries(hotspotAnchors[storageSystems[i].id])){
