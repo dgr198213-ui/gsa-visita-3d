@@ -28,7 +28,7 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm ci
-      - name: Run bounded OpenAI developer agent
+      - name: Validate agent script syntax\n        run: node --check scripts/gsa-ai-developer.mjs\n      - name: Run bounded OpenAI developer agent
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || secrets.OPENAI_MODEL }}
