@@ -126,8 +126,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const activeButton = navRef.current?.querySelector<HTMLButtonElement>(`[data-zone="${activeId}"]`);
-    activeButton?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest", inline: "center" });
+    const nav = navRef.current;
+    const activeButton = nav?.querySelector<HTMLButtonElement>(`[data-zone="${activeId}"]`);
+    if (!nav || !activeButton || nav.scrollWidth <= nav.clientWidth) return;
+
+    // Desplaza únicamente la barra horizontal; scrollIntoView también puede mover la página.
+    const navBounds = nav.getBoundingClientRect();
+    const buttonBounds = activeButton.getBoundingClientRect();
+    const targetLeft = nav.scrollLeft + buttonBounds.left - navBounds.left
+      - (nav.clientWidth - buttonBounds.width) / 2;
+    const maxLeft = nav.scrollWidth - nav.clientWidth;
+
+    nav.scrollTo({
+      left: Math.max(0, Math.min(targetLeft, maxLeft)),
+      behavior: reduced ? "auto" : "smooth",
+    });
   }, [activeId, reduced]);
 
   const openDetail = (hotspotId: string, opener: HTMLButtonElement | null, systemId = activeId) => {
