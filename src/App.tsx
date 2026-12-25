@@ -79,10 +79,6 @@ export default function App() {
   }, [detailOpen]);
 
   useEffect(() => {
-    setSelected(null);
-  }, [activeId]);
-
-  useEffect(() => {
     const onScroll = () => setStarted(window.scrollY > window.innerHeight * 0.65);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -148,7 +144,7 @@ export default function App() {
       </header>
 
       <Suspense fallback={<div className="scene scene-loading" aria-label="Cargando showroom tridimensional"><div className="scene-hint">CARGANDO SHOWROOM · 3D</div></div>}>
-        <WarehouseScene onZoneChange={setActiveId} onHotspotSelect={selectSceneHotspot} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
+        <WarehouseScene onZoneChange={(id) => { setActiveId(id); setSelected(null); }} onHotspotSelect={selectSceneHotspot} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
       </Suspense>
 
       <section className="intro" id="inicio">
