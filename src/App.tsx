@@ -184,7 +184,9 @@ export default function App() {
     const count = storageSystems.length;
     const rect = runway.getBoundingClientRect();
     const runwayTop = rect.top + window.scrollY;
-    const start = runwayTop - window.innerHeight;
+    // El recorrido comienza cuando el primer tramo del runway llega al borde superior.
+    // Restar el viewport aquí iniciaba el progreso durante la portada y consumía la zona 01.
+    const start = runwayTop;
     const end = runwayTop + runway.offsetHeight - window.innerHeight;
     const progress = count > 1 ? index / (count - 1) : 0;
     window.scrollTo({ top: Math.max(0, start + (end - start) * progress), behavior: reduced ? "auto" : "smooth" });
