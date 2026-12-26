@@ -70,3 +70,48 @@
 
 .component-panel{max-height:68vh;overflow:auto}.scene-part-list{display:grid;gap:5px;max-height:190px;overflow:auto;margin:16px 0}.scene-part-row{display:grid;grid-template-columns:1fr 38px;gap:5px}.scene-part-row button{min-height:34px;border:1px solid #17242b35;background:#eef1ed;color:#52636a;text-align:left;padding:7px 9px;font-size:10px}.scene-part-row button.active{border-color:#9d1f2b;color:#17242b;background:#9d1f2b0d}.scene-part-row .scene-part-visibility{display:grid;place-items:center;padding:0;text-align:center}.scene-explode-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;border:1px solid #9d1f2b;background:#9d1f2b;color:#fff;font:9px 'DM Mono',monospace;letter-spacing:.7px}.scene-explode-button[aria-pressed=true]{background:#17242b;border-color:#17242b}
 @media(max-width:850px){.component-panel{max-height:55svh}.scene-part-list{max-height:125px}.scene-part-row button{min-height:32px;font-size:9px}}
+
+
+/* Controles de movimiento en modo libre y D-pad en pantalla */
+.scene-camera-mode-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.scene-navigation-hint{margin:0;padding:6px 10px;background:#f2f4f0ed;border:1px solid #17242b26;color:#52636a;font:9px 'DM Mono',monospace;letter-spacing:.3px;text-align:right;max-width:340px;line-height:1.45;backdrop-filter:blur(8px)}
+.scene-move-pad{display:grid;grid-template-columns:repeat(3,36px);gap:4px;padding:6px;background:#f2f4f0e8;border:1px solid #17242b33;backdrop-filter:blur(8px)}
+.scene-move-pad[hidden],.scene-navigation-hint[hidden]{display:none}
+.scene-move-pad button{padding:7px 0;font-size:12px;line-height:1;display:grid;place-items:center;user-select:none;touch-action:none}
+
+/* Botón de movimientos 3D en barra superior */
+.anim-toggle{display:inline-flex;align-items:center;gap:7px;margin-left:auto;margin-right:18px;padding:8px 12px;border:1px solid #17242b44;background:#f8f8f4;color:#17242b;font:9px 'DM Mono',monospace;letter-spacing:.9px}
+.anim-toggle[aria-pressed="true"]{border-color:#9d1f2b;color:#9d1f2b}
+.topbar .technical-shortcut{margin-left:0}
+
+/* Panel interactivo de Cartel de Carga */
+.load-plaque-panel{top:108px;max-height:calc(100vh - 140px);overflow-y:auto;width:min(380px,92vw)}
+.plaque-preview{margin-top:14px;padding:12px;border:2px solid #9d1f2b;background:#fff}
+.plaque-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid #17242b22;font:9px 'DM Mono',monospace}
+.plaque-preview-head strong{color:#17242b;letter-spacing:.6px}
+.plaque-preview-head span{color:#69777a}
+.plaque-preview h3{margin:10px 0 8px;font-size:17px;letter-spacing:-.5px;color:#17242b}
+.plaque-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plaque-grid>div{padding:7px 8px;background:#f2f4f0;border-left:2px solid #17242b}
+.plaque-grid small{display:block;font:8px 'DM Mono',monospace;color:#69777a;letter-spacing:.5px}
+.plaque-grid strong{font-size:14px;color:#17242b}
+.load-status{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:8px 11px;font:10px 'DM Mono',monospace;letter-spacing:.6px}
+.load-status-ok{background:#e4f1e8;color:#1f5e34;border-left:3px solid #2b7a46}
+.load-status-warning{background:#fdf3dc;color:#825305;border-left:3px solid #d4890a}
+.load-status-overload{background:#fbe5e7;color:#9d1f2b;border-left:3px solid #9d1f2b}
+.load-meters{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.load-meter-label{display:flex;justify-content:space-between;font:10px 'DM Mono',monospace;color:#52636a;margin-bottom:3px}
+.load-meter-track{height:7px;background:#dde2de;overflow:hidden}
+.load-meter-fill{height:100%;transition:width .2s ease}
+.load-meter-fill.status-ok{background:#2b7a46}
+.load-meter-fill.status-warning{background:#d4890a}
+.load-meter-fill.status-overload{background:#9d1f2b}
+.plaque-controls{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.plaque-controls label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#17242b}
+.plaque-controls label span{display:flex;justify-content:space-between;font:10px 'DM Mono',monospace;color:#52636a}
+.plaque-controls select{padding:7px 8px;border:1px solid #17242b44;background:#fff;font:11px Manrope,sans-serif;color:#17242b}
+.plaque-controls input[type="range"]{width:100%;accent-color:#9d1f2b}
+@media(max-width:850px){
+  .anim-toggle{padding:6px 8px;font-size:8px;margin-right:8px}
+  .load-plaque-panel{top:auto;bottom:88px;max-height:58svh}
+}

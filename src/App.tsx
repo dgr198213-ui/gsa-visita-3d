@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Eye, EyeOff, Layers3, MapPin, Move3D, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, ClipboardCheck, Eye, EyeOff, Layers3, MapPin, Move3D, Pause, Play, RotateCcw, X } from "lucide-react";
 import { storageSystems, type StorageSystemId } from "./data/storageSystems";
 import { getScenePart, getSceneParts, type ScenePartKind } from "./data/sceneParts";
+import { computeLoadSimulation, loadPlaqueSpecs, type LoadUnitType } from "./data/loadPlaques";
 
 const WarehouseScene = lazy(() => import("./experience/WarehouseScene"));
 
@@ -103,6 +104,12 @@ export default function App() {
   const [selectedPart, setSelectedPart] = useState<{ systemId: StorageSystemId; kind: ScenePartKind; meshId: string | null } | null>(null);
   const [hiddenPartIds, setHiddenPartIds] = useState<string[]>([]);
   const [explodedSystemId, setExplodedSystemId] = useState<StorageSystemId | null>(null);
+  const [animationsEnabled, setAnimationsEnabled] = useState(true);
+  const [loadPlaqueSystemId, setLoadPlaqueSystemId] = useState<StorageSystemId | null>(null);
+  const [simUnitWeight, setSimUnitWeight] = useState(900);
+  const [simUnitsPerLevel, setSimUnitsPerLevel] = useState(3);
+  const [simLevels, setSimLevels] = useState(3);
+  const [simUnitType, setSimUnitType] = useState<LoadUnitType>("Europaleta 800×1200");
   const [reduced, setReduced] = useState(false);
   const [started, setStarted] = useState(false);
   const [technicalView, setTechnicalView] = useState<TechnicalView>("plant");
@@ -116,7 +123,13 @@ export default function App() {
   const technicalSystem = useMemo(() => storageSystems.find((s) => s.id === technicalSystemId)!, [technicalSystemId]);
   const hotspot = active.hotspots.find((h) => h.id === selected);
   const scenePart = selectedPart?.systemId === activeId ? getScenePart(activeId, selectedPart.kind) : undefined;
-  const detailOpen = Boolean(hotspot || scenePart);
+  const loadPlaqueSpec = loadPlaqueSystemId ? loadPlaqueSpecs[loadPlaqueSystemId] : undefined;
+  const loadPlaqueSystem = loadPlaqueSystemId ? storageSystems.find((s) => s.id === loadPlaqueSystemId) : undefined;
+  const loadSimulation = useMemo(
+    () => (loadPlaqueSpec ? computeLoadSimulation(loadPlaqueSpec, simUnitWeight, simUnitsPerLevel, simLevels) : null),
+    [loadPlaqueSpec, simUnitWeight, simUnitsPerLevel, simLevels],
+  );
+  const detailOpen = Boolean(hotspot || scenePart || loadPlaqueSpec);
 
   useEffect(() => {
     if (detailOpen) detailCloseRef.current?.focus({ preventScroll: true });
@@ -157,10 +170,27 @@ export default function App() {
 
   const openDetail = (hotspotId: string, opener: HTMLButtonElement | null, systemId = activeId) => {
     setSelectedPart(null);
+    setLoadPlaqueSystemId(null);
     selectedSystemRef.current = systemId;
     detailOpenerRef.current = opener;
     setSelected(hotspotId);
     // Si ya está abierto, no se repetirá el efecto de apertura.
+    detailCloseRef.current?.focus({ preventScroll: true });
+  };
+
+  const openLoadPlaque = (systemId: StorageSystemId, opener: HTMLButtonElement | null = null) => {
+    const spec = loadPlaqueSpecs[systemId];
+    setSelected(null);
+    setSelectedPart(null);
+    setSimUnitWeight(spec.defaultUnitWeightKg);
+    setSimUnitsPerLevel(spec.defaultUnitsPerLevel);
+    setSimLevels(spec.defaultLevels);
+    setSimUnitType(spec.unitType);
+    setLoadPlaqueSystemId(systemId);
+    selectedSystemRef.current = systemId;
+    detailOpenerRef.current = opener;
+    setActiveId(systemId);
+    if (systemId !== activeId) scrollToZone(systemId);
     detailCloseRef.current?.focus({ preventScroll: true });
   };
 
@@ -175,6 +205,7 @@ export default function App() {
     returnTarget?.focus({ preventScroll: true });
     setSelected(null);
     setSelectedPart(null);
+    setLoadPlaqueSystemId(null);
   };
 
   const scrollToZone = (id: StorageSystemId) => {
@@ -201,6 +232,7 @@ export default function App() {
 
   const selectScenePart = (systemId: StorageSystemId, kind: ScenePartKind, meshId: string | null) => {
     setSelected(null);
+    setLoadPlaqueSystemId(null);
     setSelectedPart({ systemId, kind, meshId });
     selectedSystemRef.current = systemId;
     pendingHotspotZoneRef.current = systemId === activeId ? null : systemId;
@@ -234,6 +266,16 @@ export default function App() {
         <a className="brand" href="#inicio" aria-label="GSA Visita 3D inicio">
           <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo-gsa.png`} alt="GSA · Gestión de sistemas de almacenaje" />
         </a>
+        <button
+          type="button"
+          className="anim-toggle"
+          aria-pressed={animationsEnabled}
+          onClick={() => setAnimationsEnabled((prev) => !prev)}
+          title={animationsEnabled ? "Pausar movimientos de equipos" : "Reanudar movimientos de equipos"}
+        >
+          {animationsEnabled ? <Pause size={13} /> : <Play size={13} />}
+          <span>{animationsEnabled ? "MOVIMIENTOS: ON" : "MOVIMIENTOS: OFF"}</span>
+        </button>
         <a className="technical-shortcut" href="#fichas-tecnicas">FICHAS TÉCNICAS</a>
         <div className="top-meta">SHOWROOM TÉCNICO · 3D</div>
       </header>
@@ -246,10 +288,11 @@ export default function App() {
             selectedSystemRef.current = null;
             setSelected(null);
             setSelectedPart(null);
+            setLoadPlaqueSystemId(null);
           }
           setActiveId(id);
-        }} onHotspotSelect={selectSceneHotspot} onPartSelect={selectScenePart} selectedPart={selectedPart}
-          hiddenPartIds={hiddenPartIds} exploded={explodedSystemId === activeId} focusHotspot={selected} reduced={reduced} compactMode={compactMode} />
+        }} onHotspotSelect={selectSceneHotspot} onPartSelect={selectScenePart} onLoadPlaqueSelect={(id) => openLoadPlaque(id)} selectedPart={selectedPart}
+          hiddenPartIds={hiddenPartIds} exploded={explodedSystemId === activeId} focusHotspot={selected} reduced={reduced} animationsEnabled={animationsEnabled} compactMode={compactMode} />
       </Suspense>
 
       <section className="intro" id="inicio">
@@ -275,6 +318,9 @@ export default function App() {
           </button>)}
           <button className="text-button" type="button" onClick={() => selectScenePart(activeId, getSceneParts(activeId)[0].kind, null)}>
             DESPIECE INTERACTIVO <Move3D size={15} />
+          </button>
+          <button className="text-button" type="button" onClick={(event) => openLoadPlaque(activeId, event.currentTarget)}>
+            CARTEL DE CARGA <ClipboardCheck size={15} />
           </button>
         </div>
       </div>
@@ -356,6 +402,88 @@ export default function App() {
             <hr />
             <p className="small-note">Despiece conceptual. La geometría no sustituye planos, cálculo ni documentación controlada de la instalación.</p>
           </div>
+        </aside>
+      )}
+
+      {loadPlaqueSpec && loadPlaqueSystem && loadSimulation && (
+        <aside
+          className="detail-panel load-plaque-panel"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="load-plaque-title"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+            event.preventDefault();
+            event.stopPropagation();
+            closeDetail();
+          }}
+        >
+          <div className="panel-head">
+            <span><ClipboardCheck size={15} /> CARTEL DE CARGA · {loadPlaqueSpec.code}</span>
+            <button ref={detailCloseRef} type="button" onClick={closeDetail} aria-label="Cerrar cartel de carga"><X /></button>
+          </div>
+
+          <div className="plaque-preview" aria-label="Vista previa de placa de características">
+            <div className="plaque-preview-head">
+              <strong>GSA · PLACA DE CARGA</strong>
+              <span>{loadPlaqueSpec.normRef}</span>
+            </div>
+            <h3 id="load-plaque-title">{loadPlaqueSystem.shortName.toUpperCase()}</h3>
+            <div className="plaque-grid">
+              <div><small>CARGA MÁX. NIVEL</small><strong>{loadPlaqueSpec.maxLevelLoadKg} kg</strong></div>
+              <div><small>CARGA MÁX. MÓDULO</small><strong>{loadPlaqueSpec.maxBayLoadKg} kg</strong></div>
+              <div><small>SIMULADO / NIVEL</small><strong>{loadSimulation.levelLoadKg} kg</strong></div>
+              <div><small>SIMULADO / MÓDULO</small><strong>{loadSimulation.bayLoadKg} kg</strong></div>
+            </div>
+          </div>
+
+          <div className={`load-status load-status-${loadSimulation.status}`}>
+            <span>{loadSimulation.statusLabel}</span>
+            <strong>{Math.max(loadSimulation.levelUtilizationPct, loadSimulation.bayUtilizationPct)}%</strong>
+          </div>
+
+          <div className="load-meters">
+            <div className="load-meter">
+              <div className="load-meter-label"><span>Uso por nivel</span><span>{loadSimulation.levelUtilizationPct}%</span></div>
+              <div className="load-meter-track"><div className={`load-meter-fill status-${loadSimulation.status}`} style={{ width: `${Math.min(loadSimulation.levelUtilizationPct, 100)}%` }} /></div>
+            </div>
+            <div className="load-meter">
+              <div className="load-meter-label"><span>Uso por módulo</span><span>{loadSimulation.bayUtilizationPct}%</span></div>
+              <div className="load-meter-track"><div className={`load-meter-fill status-${loadSimulation.status}`} style={{ width: `${Math.min(loadSimulation.bayUtilizationPct, 100)}%` }} /></div>
+            </div>
+          </div>
+
+          <div className="plaque-controls">
+            <label>
+              <span>Unidad de carga</span>
+              <select value={simUnitType} onChange={(e) => setSimUnitType(e.target.value as LoadUnitType)}>
+                <option value="Europaleta 800×1200">Europaleta 800×1200</option>
+                <option value="Paleta 1000×1200">Paleta 1000×1200</option>
+                <option value="Cubeta / Caja">Cubeta / Caja</option>
+                <option value="Carga larga">Carga larga</option>
+              </select>
+            </label>
+            <label>
+              <span>Peso por unidad: <strong>{simUnitWeight} kg</strong></span>
+              <input type="range" min={10} max={loadPlaqueSpec.maxUnitWeightKg} step={10} value={simUnitWeight}
+                onChange={(e) => setSimUnitWeight(Number(e.target.value))} />
+            </label>
+            <label>
+              <span>Unidades por nivel: <strong>{simUnitsPerLevel}</strong></span>
+              <input type="range" min={1} max={loadPlaqueSpec.maxUnitsPerLevel} step={1} value={simUnitsPerLevel}
+                onChange={(e) => setSimUnitsPerLevel(Number(e.target.value))} />
+            </label>
+            <label>
+              <span>Niveles cargados: <strong>{simLevels}</strong></span>
+              <input type="range" min={1} max={loadPlaqueSpec.maxLevels} step={1} value={simLevels}
+                onChange={(e) => setSimLevels(Number(e.target.value))} />
+            </label>
+          </div>
+
+          <button type="button" className="scene-explode-button" onClick={() => openLoadPlaque(loadPlaqueSystem.id)}>
+            <RotateCcw size={14} /> RESTABLECER VALORES GSA
+          </button>
+          <p className="small-note">{loadPlaqueSpec.safetyNote} Simulación orientativa; no sustituye cálculo estructural.</p>
         </aside>
       )}
 
