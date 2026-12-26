@@ -861,7 +861,7 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
         queue();
         if (!navigation?.isFree()) callback.current(storageSystems[zoneIndexFromProgress(progress,zoneCount)].id);
       },
-      scrollTrigger:{trigger:"#scroll-runway",start:"top bottom",end:"bottom bottom",scrub:1,invalidateOnRefresh:true},
+      scrollTrigger:{trigger:"#scroll-runway",start:"top top",end:"bottom bottom",scrub:1,invalidateOnRefresh:true},
     });
     const raycaster=new THREE.Raycaster();
     const pointer=new THREE.Vector2();
