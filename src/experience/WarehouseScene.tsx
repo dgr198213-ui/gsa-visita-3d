@@ -62,7 +62,7 @@ function flushUprightPerforations(parent: THREE.Object3D) {
 }
 
 function box(p: THREE.Object3D, m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
-  const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.scale.set(w,h,d); o.castShadow = m !== M.glass; o.receiveShadow = m !== M.glass; p.add(o); return o;
+  const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.scale.set(w,h,d); o.castShadow = m !== M.glass && m !== M.floor; o.receiveShadow = m !== M.glass; p.add(o); return o;
 }
 function roller(p: THREE.Object3D, x: number, y: number, z: number, length: number, radius = .07) {
   const o = new THREE.Mesh(cyl, M.zinc); o.position.set(x,y,z); o.scale.set(radius*2,length,radius*2); o.rotation.z = Math.PI/2; o.castShadow = true; p.add(o);
@@ -71,8 +71,13 @@ function anchorBolt(p:THREE.Object3D,x:number,y:number,z:number) {
   const o=new THREE.Mesh(cyl,M.dark);o.position.set(x,y,z);o.scale.set(.035,.12,.035);o.castShadow=true;p.add(o);
 }
 function strut(p: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, m: THREE.Material, thick = .06) {
-  const d = b.clone().sub(a); const o = new THREE.Mesh(new THREE.BoxGeometry(thick,d.length(),thick),m);
-  o.position.copy(a.clone().add(b).multiplyScalar(.5)); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); o.castShadow=true; p.add(o);
+  const d = b.clone().sub(a);
+  const o = new THREE.Mesh(geo, m);
+  o.position.copy(a.clone().add(b).multiplyScalar(.5));
+  o.scale.set(thick, d.length(), thick);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  o.castShadow=true;
+  p.add(o);
 }
 function upright(p:THREE.Object3D,x:number,z:number,height=6.2) {
   box(p,M.blue,x,height/2,z,.095,height,.075);
@@ -645,10 +650,11 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
     }
 
     const isMobile=()=>root.clientWidth<850;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,isMobile()?1.25:1.5));
     renderer.setSize(root.clientWidth,root.clientHeight);
-    renderer.shadowMap.enabled=true;
-    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    // Shadow maps are disabled on narrow/mobile viewports to reduce GPU cost.
+    renderer.shadowMap.enabled=!isMobile();
+    renderer.shadowMap.type=THREE.PCFShadowMap;
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure=isMobile()?.94:1.02;
@@ -662,8 +668,8 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
     scene.add(new THREE.HemisphereLight(0xf5f7f5,0x52656b,isMobile()?1.7:2.0));
     const sun=new THREE.DirectionalLight(0xffe6c6,isMobile()?2.55:3.0);
     sun.position.set(-18,30,18);
-    sun.castShadow=true;
-    sun.shadow.mapSize.set(2048,2048);
+    sun.castShadow=!isMobile();
+    sun.shadow.mapSize.set(1024,1024);
     sun.shadow.camera.left=-38;
     sun.shadow.camera.right=38;
     sun.shadow.camera.top=38;
@@ -913,19 +919,26 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
       renderer.domElement.removeEventListener("pointerdown",onPointerDown);
       renderer.domElement.removeEventListener("pointerup",onPointerUp);
       renderer.domElement.removeEventListener("pointercancel",onPointerCancel);
+      const disposedGeometries = new Set<THREE.BufferGeometry>();
+      const disposedMaterials = new Set<THREE.Material>();
       scene.traverse(object=>{
         if(object instanceof THREE.Mesh){
-          object.geometry.dispose();
-          if(Array.isArray(object.material)){
-            object.material.forEach(material=>{
-              if(!Object.values(M).includes(material as never))material.dispose();
-            });
-          } else if(!Object.values(M).includes(object.material as never)){
-            object.material.dispose();
+          // geo/cyl are module-level shared geometries and survive effect remounts.
+          if(object.geometry!==geo && object.geometry!==cyl && !disposedGeometries.has(object.geometry)){
+            disposedGeometries.add(object.geometry);
+            object.geometry.dispose();
           }
+          const materials=Array.isArray(object.material)?object.material:[object.material];
+          materials.forEach(material=>{
+            if(!Object.values(M).includes(material as never) && !disposedMaterials.has(material)){
+              disposedMaterials.add(material);
+              material.dispose();
+            }
+          });
         }
       });
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   },[compactMode]);
