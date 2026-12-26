@@ -7,6 +7,7 @@ const apiKey = process.env.OPENAI_API_KEY;
 const model = process.env.OPENAI_MODEL;
 const task = process.env.GSA_TASK;
 if (!apiKey || !model || !task) throw new Error("Faltan OPENAI_API_KEY, OPENAI_MODEL o GSA_TASK.");
+if (task.length > 3000) throw new Error("La tarea supera el límite de 3.000 caracteres para controlar contexto y coste.");
 const run = (cmd, args, opts={}) => execFileSync(cmd, args, { encoding:"utf8", stdio:["ignore","pipe","pipe"], ...opts });
 const normalize = value => value.replace(/\s+/g, " ").trim();
 const taskFingerprint = createHash("sha256").update(normalize(task)).digest("hex");

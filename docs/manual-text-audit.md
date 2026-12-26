@@ -111,3 +111,12 @@ También se recomienda llamar a las cantidades “P/D — por definir” y a las
 ## Conclusión
 
 Los textos del catálogo son adecuados como explicación conceptual después de separar correctamente FIFO por gravedad de Push-Back LIFO y después de limitar Miniload al transelevador de cajas que realmente aparece en la escena. La capa técnica ahora cubre visualmente los tipos de documento solicitados, pero no debe etiquetarse como “cumplimiento exacto del manual” hasta que exista documentación controlada con escala, cotas, proyección, cortes, detalles, BOM, layout, placa de características y validación técnica.
+
+
+---
+
+## Nota de actualización tras PR #32 — 2026-12-26
+
+El PR #32 amplió detalles geométricos de APR, compactación, cantilever, dinámica, bases móviles, shuttle y AS/RS. No modificó el catálogo textual ni convierte las vistas técnicas en documentación de proyecto validada. La tabla de correspondencia conceptual de las once familias sigue siendo el marco de revisión; la nueva geometría debe pasar una comprobación visual por sistema antes de dar por resueltas las discrepancias descritas.
+
+Se mantiene la advertencia: el catálogo y el modelo 3D no acreditan cálculo, capacidad, tolerancias, anclajes, conformidad normativa ni validación de montaje.
