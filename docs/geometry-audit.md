@@ -162,3 +162,14 @@ La función `mezzanine()` se ha reorganizado para que la lectura del sistema sea
 **Referencia documental:** el *Manual Técnico de Dibujo e Ingeniería de Sistemas de Almacenaje Industrial*, apartado 5.3 (página 9 del PDF), indica representar barandillas de 1000 mm, rodapié de 150 mm, escaleras de paso inclinado y puertas basculantes o correderas para el trasvase de paletas.
 
 **Límite:** las cotas internas de la escena son parámetros de representación. La geometría no acredita cumplimiento normativo, capacidad, ergonomía, evacuación ni dimensionamiento constructivo. Requiere revisión técnica y visual antes de utilizarse como referencia de proyecto.
+
+
+---
+
+## Revisión posterior a PR #32 — 2026-12-26
+
+PR #32 incorporó cambios geométricos verificables en el código de APR, compactación, cantilever, dinámica FIFO, bases móviles, shuttle y AS/RS: nuevos detalles de unión/protección, soportes inclinados, arriostramientos, conjuntos de freno, elementos de chasis y detalles del carro satélite/transelevador.
+
+**Estado de validación:** estos cambios se han confirmado en el diff integrado, pero no se ha realizado una inspección visual en navegador. Por tanto, las observaciones históricas de este documento no se consideran cerradas automáticamente. Los puntos P0/P1 deben revisarse con capturas o una sesión visual sobre el SHA publicado. Miniload, Picking y Autoportante mantienen sus observaciones específicas hasta que se verifiquen sus geometrías y hotspots.
+
+La escena se considera una representación conceptual. Ningún cambio de geometría implica validación de cargas, perfiles, uniones, anclajes o cumplimiento normativo.
