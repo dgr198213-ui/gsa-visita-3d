@@ -4,6 +4,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { storageSystems, type StorageSystemId } from "../data/storageSystems";
 import { getScenePart, getSceneParts, systemPalettes, type ScenePartKind } from "../data/sceneParts";
+import { loadPlaqueSpecs } from "../data/loadPlaques";
 import { hotspotAnchors } from "./hotspotAnchors";
 import { createUprightPerforations } from "./perforationInstances";
 import { createSceneCameraNavigation } from "./sceneCameraNavigation";
@@ -11,7 +12,19 @@ import { zoneIndexFromProgress } from "./zoneProgress";
 gsap.registerPlugin(ScrollTrigger);
 
 type SceneSelection = { systemId: StorageSystemId; kind: ScenePartKind; meshId: string | null } | null;
-type Props = { onZoneChange: (id: StorageSystemId) => void; onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void; onPartSelect: (systemId: StorageSystemId, kind: ScenePartKind, meshId: string | null) => void; selectedPart: SceneSelection; hiddenPartIds: string[]; exploded: boolean; focusHotspot: string | null; reduced: boolean; compactMode: "drive-in" | "drive-through" };
+type Props = {
+  onZoneChange: (id: StorageSystemId) => void;
+  onHotspotSelect: (systemId: StorageSystemId, hotspotId: string) => void;
+  onPartSelect: (systemId: StorageSystemId, kind: ScenePartKind, meshId: string | null) => void;
+  onLoadPlaqueSelect: (systemId: StorageSystemId) => void;
+  selectedPart: SceneSelection;
+  hiddenPartIds: string[];
+  exploded: boolean;
+  focusHotspot: string | null;
+  reduced: boolean;
+  animationsEnabled: boolean;
+  compactMode: "drive-in" | "drive-through";
+};
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: 0x31566a, metalness: .55, roughness: .4 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x243b49, metalness: .5, roughness: .45 }),
@@ -165,6 +178,76 @@ function setPartHighlight(mesh: THREE.Mesh, active: boolean) {
     mesh.material = mesh.userData.originalMaterial as THREE.Material | THREE.Material[];
   }
 }
+
+function tagAnimRole(target: THREE.Object3D, role: string) {
+  target.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && !obj.userData.animRole) {
+      obj.userData.animRole = role;
+    }
+  });
+}
+
+function createLoadPlaqueMesh(systemId: StorageSystemId, shortName: string): THREE.Mesh {
+  const spec = loadPlaqueSpecs[systemId];
+  let material: THREE.MeshStandardMaterial;
+  const canvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+  const ctx = canvas?.getContext("2d") ?? null;
+  if (canvas && ctx) {
+    canvas.width = 320;
+    canvas.height = 420;
+    ctx.fillStyle = "#f8f8f4";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#9d1f2b";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.fillStyle = "#17242b";
+    ctx.fillRect(15, 15, canvas.width - 30, 82);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText("GSA · PLACA DE CARGA", 28, 48);
+    ctx.fillStyle = "#e7b84d";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText(spec.code, 28, 78);
+
+    ctx.fillStyle = "#17242b";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(shortName.toUpperCase(), 28, 134);
+
+    ctx.fillStyle = "#52636a";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("CARGA MÁX. / NIVEL", 28, 178);
+    ctx.fillStyle = "#9d1f2b";
+    ctx.font = "bold 36px sans-serif";
+    ctx.fillText(`${spec.maxLevelLoadKg} kg`, 28, 218);
+
+    ctx.fillStyle = "#52636a";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("CARGA MÁX. / MÓDULO", 28, 264);
+    ctx.fillStyle = "#17242b";
+    ctx.font = "bold 32px sans-serif";
+    ctx.fillText(`${spec.maxBayLoadKg} kg`, 28, 302);
+
+    ctx.fillStyle = "#e9ece9";
+    ctx.fillRect(24, 326, canvas.width - 48, 42);
+    ctx.fillStyle = "#17242b";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("PULSA PARA SIMULAR CARGA", 36, 352);
+
+    ctx.fillStyle = "#69777a";
+    ctx.font = "13px monospace";
+    ctx.fillText(spec.normRef, 28, 394);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.4, metalness: 0.1 });
+  } else {
+    material = new THREE.MeshStandardMaterial({ color: 0xf8f8f4, roughness: 0.5 });
+  }
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.6, 0.03), material);
+  mesh.castShadow = true;
+  mesh.userData = { isLoadPlaque: true, systemId };
+  return mesh;
+}
 // Piezas base APR (unidades en metros, proporciones ilustrativas).
 const APR = { bay: 2.7, depth: 1.1, height: 6.0, brace: .55 };
 // Europaleta manipulada por el lado de 0,8 m: 0,8 de frente x 1,2 de fondo.
@@ -316,7 +399,10 @@ function dynamic(g:THREE.Group) {
         }
       }
       const queue=[2.62,1.22,0,-1.22].slice(0,3+((l+level)%2));
-      queue.forEach((z,i)=>euroPallet(channel,0,.047,z,l+level+i));
+      const palletGroup = new THREE.Group();
+      queue.forEach((z,i)=>euroPallet(palletGroup,0,.047,z,l+level+i));
+      tagAnimRole(palletGroup, level % 2 === 0 ? "fifo-pallet-a" : "fifo-pallet-b");
+      channel.add(palletGroup);
       // Separador: retiene la segunda paleta y libera la presión sobre la primera (salida).
       [-.46,.46].forEach(dx=>box(channel,M.orange,dx,.085,1.92,.08,.17,.07));
       box(channel,M.yellow,0,.09,3.34,1.1,.18,.08);
@@ -358,8 +444,11 @@ function mezzanine(g:THREE.Group) {
   [-w/2,w/2].forEach(dx=>box(g,M.dark,cx+dx,floor+.75,depth-.02,.08,1.5,.08));
   [depth,depth-1.35].forEach((z,i)=>{
     const h=floor+(i?1.5:1.0);
-    box(g,M.orange,cx,h,z,w,.06,.06);
-    [-w/2,w/2].forEach(dx=>strut(g,v(cx+dx,floor+1.45,depth-.02),v(cx+dx,h,z),M.orange,.045));
+    const gatePart = new THREE.Group();
+    box(gatePart,M.orange,cx,h,z,w,.06,.06);
+    [-w/2,w/2].forEach(dx=>strut(gatePart,v(cx+dx,floor+1.45,depth-.02),v(cx+dx,h,z),M.orange,.045));
+    tagAnimRole(gatePart, i === 0 ? "mezzanine-gate-front" : "mezzanine-gate-rear");
+    g.add(gatePart);
   });
   euroPallet(g,cx,floor,depth-.68,0);
   // Carga de referencia sobre y bajo la entreplanta.
@@ -413,19 +502,28 @@ function automated(g:THREE.Group) {
   // Transelevador sobre carril inferior, guiado arriba. El hueco atendido está en z = +1,35.
   const mz=1.35,cy=3.2;
   box(g,M.dark,0,.05,.1,.14,.1,6.6);box(g,M.dark,0,height+.04,.1,.12,.08,6.6);
-  box(g,M.orange,0,.26,mz,.46,.24,2.3);
-  [-.95,.95].forEach(dz=>box(g,M.dark,0,.15,mz+dz,.22,.18,.22));
-  [-.72,.72].forEach(dz=>box(g,M.orange,0,height/2+.15,mz+dz,.18,height-.35,.16));
-  box(g,M.orange,0,height-.1,mz,.26,.18,1.62);
+  const craneBase = new THREE.Group();
+  box(craneBase,M.orange,0,.26,mz,.46,.24,2.3);
+  [-.95,.95].forEach(dz=>box(craneBase,M.dark,0,.15,mz+dz,.22,.18,.22));
+  [-.72,.72].forEach(dz=>box(craneBase,M.orange,0,height/2+.15,mz+dz,.18,height-.35,.16));
+  box(craneBase,M.orange,0,height-.1,mz,.26,.18,1.62);
   for(let y=.85;y<height-.5;y+=1.35){
-    box(g,M.zinc,0,y,mz,.24,.055,1.34);
-    strut(g,new THREE.Vector3(0,y-.08,mz-.68),new THREE.Vector3(0,y+1.2,mz+.68),M.zinc,.035);
-    strut(g,new THREE.Vector3(0,y-.08,mz+.68),new THREE.Vector3(0,y+1.2,mz-.68),M.zinc,.035);
+    box(craneBase,M.zinc,0,y,mz,.24,.055,1.34);
+    strut(craneBase,new THREE.Vector3(0,y-.08,mz-.68),new THREE.Vector3(0,y+1.2,mz+.68),M.zinc,.035);
+    strut(craneBase,new THREE.Vector3(0,y-.08,mz+.68),new THREE.Vector3(0,y+1.2,mz-.68),M.zinc,.035);
   }
-  box(g,M.yellow,0,cy-.12,mz,1.2,.1,1.12);
-  [-.28,.28].forEach(dz=>box(g,M.zinc,.55,cy-.04,mz+dz,1.5,.05,.12));
-  const load=new THREE.Group();load.position.set(.42,cy,mz);load.rotation.y=Math.PI/2;g.add(load);
+  tagAnimRole(craneBase, "asrs-z");
+  g.add(craneBase);
+  const craneCarriage = new THREE.Group();
+  box(craneCarriage,M.yellow,0,cy-.12,mz,1.2,.1,1.12);
+  tagAnimRole(craneCarriage, "asrs-zy");
+  g.add(craneCarriage);
+  const craneForks = new THREE.Group();
+  [-.28,.28].forEach(dz=>box(craneForks,M.zinc,.55,cy-.04,mz+dz,1.5,.05,.12));
+  const load=new THREE.Group();load.position.set(.42,cy,mz);load.rotation.y=Math.PI/2;craneForks.add(load);
   euroPallet(load,0,0,0,2);
+  tagAnimRole(craneForks, "asrs-fork");
+  g.add(craneForks);
   // Estación de cabecera: transportador con paleta en espera y vallado perimetral.
   [-.55,.55].forEach(x=>{box(g,M.blue,x,.5,4.35,.08,.14,2.0);[3.45,4.35,5.25].forEach(z=>box(g,M.blue,x,.23,z,.08,.46,.08));});
   for(let z=3.45;z<=5.26;z+=.2)roller(g,0,.52,z,1.04,.055);
@@ -456,12 +554,18 @@ function mobile(g:THREE.Group) {
       });
     }
     // Cabecera: cuadro de mando y barrera fotoeléctrica del carro.
-    box(g,M.zinc,x,1.25,half+.16,.36,.5,.1);
-    box(g,M.green,x,1.34,half+.22,.09,.09,.03);
-    box(g,M.orange,x,1.14,half+.22,.11,.11,.04);
-    box(g,M.yellow,x,.2,half+.2,1.04,.08,.08);
-    box(g,M.orange,x,.22,-half-.35,.42,.34,.48);
-    box(g,M.dark,x,.22,-half-.6,.22,.24,.08);
+    const head = new THREE.Group();
+    box(head,M.zinc,x,1.25,half+.16,.36,.5,.1);
+    box(head,M.green,x,1.34,half+.22,.09,.09,.03);
+    box(head,M.orange,x,1.14,half+.22,.11,.11,.04);
+    box(head,M.yellow,x,.2,half+.2,1.04,.08,.08);
+    box(head,M.orange,x,.22,-half-.35,.42,.34,.48);
+    box(head,M.dark,x,.22,-half-.6,.22,.24,.08);
+    if (n === 2) {
+      tagAnimRole(block, "mobile-shift");
+      tagAnimRole(head, "mobile-shift");
+    }
+    g.add(head);
   });
 }
 // Carro satélite: rueda por el ala inferior de los dos canales, por debajo de la paleta.
@@ -497,7 +601,13 @@ function shuttle(g:THREE.Group) {
       const stored=waiting?2:carrying?3:5-((l+level)%3);
       for(let d=0;d<stored;d++)euroPallet(g,cx,y,-2.44+d*1.22,l+level+d);
       if(waiting)satellite(g,cx,y,2.6);
-      if(carrying){satellite(g,cx,y+.04,2.44);euroPallet(g,cx,y+.04,2.44,1);}
+      if(carrying){
+        const shuttleRun = new THREE.Group();
+        satellite(shuttleRun,cx,y+.04,2.44);
+        euroPallet(shuttleRun,cx,y+.04,2.44,1);
+        tagAnimRole(shuttleRun, "shuttle-cart");
+        g.add(shuttleRun);
+      }
     });
   }
 }
@@ -526,13 +636,19 @@ function miniload(g:THREE.Group) {
   // Transelevador: carril inferior y superior, mástil, cuna elevadora y horquilla telescópica.
   const mz=.6,cy=2.45;
   box(g,M.dark,0,.04,0,.1,.08,6.4);box(g,M.dark,0,height-.04,0,.1,.08,6.4);
-  box(g,M.orange,0,.2,mz,.4,.2,1.3);
-  [-.5,.5].forEach(dz=>box(g,M.dark,0,.12,mz+dz,.2,.12,.14));
-  [-.24,.24].forEach(dz=>box(g,M.orange,0,height/2+.1,mz+.34+dz,.14,height-.3,.1));
-  box(g,M.orange,0,height-.16,mz+.34,.2,.12,.66);
-  box(g,M.yellow,0,cy-.1,mz-.05,.7,.1,.62);
-  [-.2,.2].forEach(dz=>box(g,M.zinc,.42,cy-.03,mz-.05+dz,.75,.035,.07));
-  tote(g,.34,cy,mz-.05,M.green);
+  const mlMast = new THREE.Group();
+  box(mlMast,M.orange,0,.2,mz,.4,.2,1.3);
+  [-.5,.5].forEach(dz=>box(mlMast,M.dark,0,.12,mz+dz,.2,.12,.14));
+  [-.24,.24].forEach(dz=>box(mlMast,M.orange,0,height/2+.1,mz+.34+dz,.14,height-.3,.1));
+  box(mlMast,M.orange,0,height-.16,mz+.34,.2,.12,.66);
+  tagAnimRole(mlMast, "miniload-z");
+  g.add(mlMast);
+  const mlCradle = new THREE.Group();
+  box(mlCradle,M.yellow,0,cy-.1,mz-.05,.7,.1,.62);
+  [-.2,.2].forEach(dz=>box(mlCradle,M.zinc,.42,cy-.03,mz-.05+dz,.75,.035,.07));
+  tote(mlCradle,.34,cy,mz-.05,M.green);
+  tagAnimRole(mlCradle, "miniload-zy");
+  g.add(mlCradle);
   // Puesto de preparación en la cabecera: transportador de rodillos y pantalla.
   [-.36,.36].forEach(x=>{box(g,M.blue,x,.78,4.1,.05,.1,1.9);[3.25,4.95].forEach(z=>box(g,M.blue,x,.38,z,.05,.76,.05));});
   for(let z=3.25;z<=4.96;z+=.17)roller(g,0,.8,z,.68,.04);
@@ -613,26 +729,30 @@ function shell(s:THREE.Scene) {
   box(s,M.yellow,0,.015,-9,3.2,.03,142);
   for(let z=55;z>=-73;z-=12){box(s,M.glass,-9,17.4,z,.8,.08,.16);box(s,M.glass,9,17.4,z,.8,.08,.16);}
 }
-export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelect,selectedPart,hiddenPartIds,exploded,focusHotspot,reduced,compactMode}:Props) {
+export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelect,onLoadPlaqueSelect,selectedPart,hiddenPartIds,exploded,focusHotspot,reduced,animationsEnabled,compactMode}:Props) {
   const host=useRef<HTMLDivElement>(null);
   const callback=useRef(onZoneChange);
   const hotspotSelect=useRef(onHotspotSelect);
   const partSelect=useRef(onPartSelect);
+  const loadPlaqueSelect=useRef(onLoadPlaqueSelect);
   const selectedPartRef=useRef(selectedPart);
   const hiddenPartsRef=useRef(hiddenPartIds);
   const explodedRef=useRef(exploded);
   const reducedMotion=useRef(reduced);
+  const animationsEnabledRef=useRef(animationsEnabled);
   const queueRef=useRef<()=>void>(()=>{});
   callback.current=onZoneChange;
   hotspotSelect.current=onHotspotSelect;
   partSelect.current=onPartSelect;
+  loadPlaqueSelect.current=onLoadPlaqueSelect;
   selectedPartRef.current=selectedPart;
   hiddenPartsRef.current=hiddenPartIds;
   explodedRef.current=exploded;
+  animationsEnabledRef.current=animationsEnabled;
   const focusRef=useRef(focusHotspot);
   focusRef.current=focusHotspot;
   useEffect(()=>{reducedMotion.current=reduced;},[reduced]);
-  useEffect(()=>{queueRef.current();},[focusHotspot,selectedPart,hiddenPartIds,exploded]);
+  useEffect(()=>{queueRef.current();},[focusHotspot,selectedPart,hiddenPartIds,exploded,animationsEnabled]);
   useEffect(()=>{
     if(!selectedPart)return;
     const canvas=host.current?.querySelector("canvas");
@@ -693,6 +813,8 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
     const hotspotRingGeometry=new THREE.TorusGeometry(.22,.035,8,20);
     const hotspotRingMaterial=new THREE.MeshBasicMaterial({color:0xef7138,transparent:true,opacity:.95});
     const hotspotNodes:THREE.Mesh[]=[];
+    const loadPlaqueNodes:THREE.Mesh[]=[];
+    const animEntries:Array<{mesh:THREE.Mesh;role:string;basePos:THREE.Vector3}>=[];
     const groups:THREE.Group[]=[];
     const componentGroups: Map<ScenePartKind, THREE.Group>[] = [];
     const bounds:THREE.Box3[]=[];
@@ -701,6 +823,20 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
       const { group, parts } = createStorageSystemModel(system.id, compactMode);
       group.position.set(x,0,z);
       scene.add(group);
+      group.traverse((obj)=>{
+        if(obj instanceof THREE.Mesh && typeof obj.userData.animRole==="string"){
+          animEntries.push({mesh:obj,role:obj.userData.animRole,basePos:obj.position.clone()});
+        }
+      });
+      const plaque=createLoadPlaqueMesh(system.id,system.shortName);
+      const localBox=new THREE.Box3().setFromObject(group);
+      const plaqueX=x>0?localBox.min.x-x-0.06:localBox.max.x-x+0.06;
+      const plaqueZ=localBox.max.z-z-0.25;
+      plaque.position.set(plaqueX,1.65,plaqueZ);
+      plaque.rotation.y=x>0?-Math.PI/2:x<0?Math.PI/2:0;
+      if(x===0){plaque.position.set(localBox.min.x-x+0.4,1.65,localBox.max.z-z+0.05);}
+      group.add(plaque);
+      loadPlaqueNodes.push(plaque);
       componentGroups.push(parts);
       groups.push(group);
       bounds.push(new THREE.Box3().setFromObject(group));
@@ -773,8 +909,63 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
       raf=0;
       const p=reducedMotion.current?Math.round(progress*zoneCount)/zoneCount:progress;
       const zoneIndex=zoneIndexFromProgress(progress,zoneCount);
-      renderer.domElement.style.pointerEvents=selectedPartRef.current||navigation?.isFree()?"auto":"";
-      groups.forEach((group,index)=>{group.visible=index>=p*zoneCount-1.5;});
+      const isFree = Boolean(navigation?.isFree());
+      renderer.domElement.style.pointerEvents=selectedPartRef.current||isFree?"auto":"";
+      groups.forEach((group,index)=>{group.visible=isFree || index>=p*zoneCount-1.5;});
+      const animateActive = animationsEnabledRef.current && !reducedMotion.current;
+      const t = performance.now() * 0.001;
+      for (const entry of animEntries) {
+        if (!animateActive) {
+          entry.mesh.position.copy(entry.basePos);
+          continue;
+        }
+        entry.mesh.position.copy(entry.basePos);
+        switch (entry.role) {
+          case "asrs-z":
+            entry.mesh.position.z += Math.sin(t * 0.7) * 1.4;
+            break;
+          case "asrs-zy":
+            entry.mesh.position.z += Math.sin(t * 0.7) * 1.4;
+            entry.mesh.position.y += Math.sin(t * 1.1) * 1.1;
+            break;
+          case "asrs-fork":
+            entry.mesh.position.z += Math.sin(t * 0.7) * 1.4;
+            entry.mesh.position.y += Math.sin(t * 1.1) * 1.1;
+            entry.mesh.position.x += Math.max(0, Math.sin(t * 1.4)) * 0.55;
+            break;
+          case "miniload-z":
+            entry.mesh.position.z += Math.sin(t * 0.9) * 1.5;
+            break;
+          case "miniload-zy":
+            entry.mesh.position.z += Math.sin(t * 0.9) * 1.5;
+            entry.mesh.position.y += Math.sin(t * 1.3) * 1.0;
+            break;
+          case "shuttle-cart":
+            entry.mesh.position.z -= (0.5 + 0.5 * Math.sin(t * 0.85)) * 3.6;
+            break;
+          case "mobile-shift":
+            entry.mesh.position.x += -1.2 + Math.cos(t * 0.55) * 1.2;
+            break;
+          case "fifo-pallet-a": {
+            const slide = Math.sin(t * 0.9) * 0.32;
+            entry.mesh.position.z += slide;
+            entry.mesh.position.y -= slide * 0.035;
+            break;
+          }
+          case "fifo-pallet-b": {
+            const slide = Math.sin(t * 0.9 + 1.4) * 0.32;
+            entry.mesh.position.z += slide;
+            entry.mesh.position.y -= slide * 0.035;
+            break;
+          }
+          case "mezzanine-gate-front":
+            entry.mesh.position.y += Math.max(0, Math.sin(t * 1.2)) * 0.35;
+            break;
+          case "mezzanine-gate-rear":
+            entry.mesh.position.y += Math.max(0, -Math.sin(t * 1.2)) * 0.35;
+            break;
+        }
+      }
       componentGroups.forEach((parts,index)=>{
         const systemId=storageSystems[index].id;
         for(const [kind,partGroup] of parts){
@@ -830,6 +1021,9 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
         marker.visible=false;
       }
       renderer.render(scene,camera);
+      if ((animationsEnabledRef.current && !reducedMotion.current) || navigation?.isMoving()) {
+        queue();
+      }
     };
     const queue=()=>{if(!raf)raf=requestAnimationFrame(render);};
     queueRef.current=queue;
@@ -879,6 +1073,11 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
       pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
       pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
       raycaster.setFromCamera(pointer,camera);
+      const plaqueHit=raycaster.intersectObjects(loadPlaqueNodes,false)[0];
+      if(plaqueHit&&plaqueHit.object.userData.systemId){
+        loadPlaqueSelect.current(plaqueHit.object.userData.systemId as StorageSystemId);
+        return;
+      }
       const hit=raycaster.intersectObjects(hotspotNodes.filter(node=>node.visible),false)[0];
       const zoneIndex=zoneIndexFromProgress(progress,storageSystems.length);
       const partHit=raycaster.intersectObject(groups[zoneIndex],true).find((intersection)=>intersection.object instanceof THREE.Mesh
