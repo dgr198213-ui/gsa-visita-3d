@@ -731,8 +731,9 @@ export default function WarehouseScene({onZoneChange,onHotspotSelect,onPartSelec
       const tanV=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
       const tanH=tanV*camera.aspect;
       const marginX=mobileView?.94:.9,marginY=mobileView?.6:.7;
-      const eyes=[new THREE.Vector3(0,14,mobileView?64:68)];
-      const targets=[new THREE.Vector3(0,2.5,48)];
+      // Un punto de cámara por instalación; no añadir un punto de portada antes de Convencional.
+      const eyes:THREE.Vector3[]=[];
+      const targets:THREE.Vector3[]=[];
       bounds.forEach((boundsForZone,index)=>{
         const center=boundsForZone.getCenter(new THREE.Vector3());
         const side=xs[index]>0?-1:1;
